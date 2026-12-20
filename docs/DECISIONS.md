@@ -1,0 +1,38 @@
+# Décisions et points à confirmer
+
+Mémoire des choix pris pendant la construction. Une règle métier absente du cahier des charges est **signalée ici, jamais devinée** (voir `SKILL.md` §1.5 et §16).
+
+Statuts : **Accepté** = appliqué dans le code · **À confirmer** = en attente d'un accord de l'utilisateur ou d'une école pilote.
+
+## Décisions acceptées
+
+| ID | Décision | Date |
+| --- | --- | --- |
+| D001 | Le cahier des charges est déplacé vers `docs/CAHIER_DES_CHARGES.md` pour respecter le protocole du skill. Son contenu n'est pas modifié. | 20/12/2026 |
+| D002 | Le jalon M0 est un **socle technique uniquement** : configuration, `/health` sans base, Alembic initialisé, tests, lint, CI, Docker Compose, Makefile. Aucune règle financière n'est codée dans ce jalon. | 20/12/2026 |
+| D003 | `GET /health` répond sans authentification et **sans ouvrir de connexion** à la base. Un test le prouve. `/health/db` (rôle `super_admin`) sera ajouté en M1. | 20/12/2026 |
+| D004 | La cible du projet reste **Python 3.12**. L'environnement local fournit Python 3.14 par défaut ; les vérifications utilisent un environnement `uv` en 3.12.8. Docker n'est pas installé localement : les conteneurs sont décrits, non exécutés ici. | 20/12/2026 |
+| D005 | Les erreurs d'API utilisent dès M0 le format uniforme `{ "error": { "code", "message", "details" } }`, pour ne pas avoir à le refactoriser plus tard. | 20/12/2026 |
+
+## Points à confirmer avec l'utilisateur
+
+Ces sujets sont des écarts entre le cahier et le skill, ou des hypothèses du cahier. **Aucun choix n'est fait ici.**
+
+| ID | Sujet | Pourquoi il faut trancher |
+| --- | --- | --- |
+| P001 | Numérotation des reçus : format `R-2026-000123`, par année **scolaire** | Le cahier (RG2) dit seulement « par école et par année ». |
+| P002 | Remises : répartition au prorata, arrondi sur la dernière tranche, seuil director | Le skill marque lui-même cette règle « à confirmer » (§7). |
+| P003 | Avance : solde négatif (RG3) ou crédit `unallocated_amount` (skill §7) | Deux représentations différentes du même cas ; à harmoniser pour l'affichage. |
+| P004 | Exports PDF et « situation par élève » (F7.2) | Le skill ne liste que CSV/XLSX pour `payments` et `overdue`. |
+| P005 | Partage du reçu au parent via WhatsApp (F5.4) | Aucun endpoint dédié dans la liste du skill. |
+| P006 | Relance modifiable avant envoi (RG11) | Aucun `PATCH` prévu dans la liste des endpoints. |
+| P007 | Réinitialisation du mot de passe par le directeur (F1.4) | Seuls `forgot` et `reset` sont listés. |
+| P008 | Reprise des soldes à l'ouverture de l'année suivante (F2.3) | `POST /academic-years/{id}/close` existe, la reprise n'est pas décrite. |
+| P009 | Bourses et remise fratrie (F4.4) | Le modèle `discount` ne les distingue pas. |
+| P010 | Rôles `teacher` et `parent` | Le skill les énumère dès M1 ; le cahier les place en phase 3 et 2. |
+| P011 | Nom commercial, nom de domaine, noms des buckets R2 | Le cahier les laisse ouverts ; le skill utilise des valeurs provisoires. |
+| P012 | Prix, agrégateur de paiement, plans payants, formalités juridiques sur les mineurs, calendrier et modèle de bulletin | Questions ouvertes du cahier (§15) ; le skill interdit de les trancher seul. |
+
+## Procédure
+
+Toute décision prise au cours d'un jalon est ajoutée à ce fichier **dans le commit qui l'applique**, avec son identifiant (`D006`, etc.) et sa date. Un point `Pxxx` passe en décision acceptée uniquement après accord explicite de l'utilisateur.
