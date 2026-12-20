@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     r2_secret_access_key: str = ""
     r2_bucket_private: str = ""
     r2_bucket_backups: str = ""
+    r2_prefix_private: str = "recus/"
+    r2_prefix_backups: str = "backups/"
     cloudinary_url: str = ""
 
     @property
