@@ -861,6 +861,9 @@ def period_bounds(period: DashboardPeriod, today: date | None = None) -> tuple[d
     return debut, debut.replace(day=calendar.monthrange(debut.year, debut.month)[1])
 
 
+ATTENDU_EXPR = func.greatest(StudentFee.amount_due - StudentFee.discount_amount, 0)
+
+
 def _rate_rows(
     db: Session, school_id: uuid.UUID, year_id: uuid.UUID, group: str
 ) -> list[RateRowOut]:
@@ -873,7 +876,7 @@ def _rate_rows(
         select(
             colonne_id,
             colonne_nom,
-            func.coalesce(func.sum(StudentFee.amount_due - StudentFee.discount_amount), 0),
+            func.coalesce(func.sum(ATTENDU_EXPR), 0),
             func.coalesce(func.sum(StudentFee.amount_paid), 0),
         )
         .select_from(Enrollment)

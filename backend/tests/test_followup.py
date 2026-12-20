@@ -374,6 +374,16 @@ def test_dashboard_attendu_encaisse_impaye_et_taux(client: TestClient, db_sessio
         due_date=date(2026, 10, 1),
     )
     _payer(db_session, inst, 60)
+    # Une remise supérieure à l'échéance ne rend pas l'attendu négatif (données M3 réelles).
+    petite = make_student_fee(
+        db_session,
+        inst.ecole.id,
+        inst.inscription,
+        label="Petite échéance",
+        amount_due=2,
+        due_date=date(2026, 11, 1),
+    )
+    petite.discount_amount = 3
     db_session.commit()
     h = _entetes(client, inst.directeur.email)
 
