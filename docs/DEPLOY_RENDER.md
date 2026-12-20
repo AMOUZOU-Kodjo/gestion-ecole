@@ -10,15 +10,17 @@ Le blueprint `render.yaml` ne contient que des valeurs non secrètes ou génér�
 Plan `free` pour les essais : mise en veille après inactivité, premier réveil d'environ une minute.
 Le cahier demande une instance payante pour un pilote avec un vrai caissier.
 
-## État actuel (20/12/2026)
+## État actuel (20/12/2026 — M3)
 
-Service déployé et migrations appliquées jusqu'à `head`. Un test de bout en bout a validé :
-`/health`, `/docs`, `/openapi.json`, connexion, `/me`, `/school`, création d'année/niveau/classe,
-création d'élève avec matricule, recherche, inscription en doublon refusée (409), parent et liage,
-import CSV `dry_run` puis réel, refus d'un `school_id` forgé (422), refus à un enseignant (403),
-`/health/db` en super-admin. Des comptes de démonstration (`admin-render@exemple.tg`,
-`directeur-render@exemple.tg`, `x@exemple.tg`) existent dans la base Neon pour ces essais ;
-le jeu de données de test reste dans l'école « École Test Render ».
+Service déployé et migrations appliquées jusqu'à `head` (`0004_fees_schedules`). Un test de bout
+en bout a validé : `/health`, `/docs`, `/openapi.json`, connexion, `/me`, `/school`, création
+d'année/niveau/classe, création d'élève avec matricule, recherche, inscription en doublon refusée
+(409), parent et liage, import CSV `dry_run` puis réel, refus d'un `school_id` forgé (422), refus
+à un enseignant (403), `/health/db` en super-admin. Le test M3 a ajouté : création d'un type de
+frais et d'un barème, génération d'échéances puis second appel sans doublon, remise du directeur
+à 50 % avec répartition arrondie, refus d'un type de frais à un enseignant (403). Des comptes de
+démonstration (`admin-render@exemple.tg`, `directeur-render@exemple.tg`, `x@exemple.tg`) existent
+dans la base Neon pour ces essais ; le jeu de données de test reste dans l'école « École Test Render ».
 
 ## 2. Créer le service
 
