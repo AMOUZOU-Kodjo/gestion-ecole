@@ -1,0 +1,31 @@
+# Blueprint Render — API de gestion de la scolarité.
+# La base reste Neon (production, D008) : seule son URL est saisie dans le dashboard.
+# Les secrets générés par Render ne sont jamais écrits dans le dépôt.
+services:
+  - type: web
+    name: gestion-ecole-api
+    runtime: docker
+    region: frankfurt
+    plan: free
+    branch: master
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: RECEIPT_HMAC_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: http://localhost:5173
+      - key: PUBLIC_API_URL
+        value: https://gestion-ecole-api.onrender.com
+      - key: FRONTEND_URL
+        value: http://localhost:5173
+      - key: EMAIL_BACKEND
+        value: brevo

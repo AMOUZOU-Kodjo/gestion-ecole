@@ -1,0 +1,92 @@
+# Déploiement Render — backend
+
+## 1. Principe
+
+Le service Render exécute l'image Docker définie dans `backend/Dockerfile` : elle lance
+`alembic upgrade head` puis `uvicorn` sur le port fourni par Render (`PORT`).
+La base reste **Neon** (production, D008) : son URL n'est jamais écrite dans le dépôt.
+Le blueprint `render.yaml` ne contient que des valeurs non secrètes ou générées par Render.
+
+Plan `free` pour les essais : mise en veille après inactivité, premier réveil d'environ une minute.
+Le cahier demande une instance payante pour un pilote avec un vrai caissier.
+
+## 2. Créer le service
+
+1. Pousser `master` sur `github.com/AMOUZOU-Kodjo/gestion-ecole.git` (déjà fait pour ce jalon).
+2. Render Dashboard → **New** → **Blueprint** → connecter le dépôt, branche `master`.
+3. Render détecte `render.yaml` à la racine ; nommer le blueprint, par exemple `gestion-ecole`.
+4. À l'invite `DATABASE_URL`, coller la chaîne Neon **avec pooler** issue de `.env`
+   (`postgresql+psycopg://…?sslmode=require&channel_binding=require`). Ne jamais la committer.
+5. `JWT_SECRET` et `RECEIPT_HMAC_SECRET` sont générés automatiquement par Render.
+6. Appliquer le blueprint ; attendre la fin du premier déploiement.
+
+Le service est alors disponible sur `https://gestion-ecole-api.onrender.com`.
+
+## 3. Vérifier le déploiement
+
+```bash
+curl -i https://gestion-ecole-api.onrender.com/health
+# {"status":"ok","app":"scolarite","env":"production"}
+
+curl -i https://gestion-ecole-api.onrender.com/docs   # Swagger UI
+```
+
+La route `/health` ne touche pas Neon : elle répond même si la base est en veille.
+`/health/db` demande un jeton `super_admin`.
+
+## 4. Créer les premiers comptes (Render Shell)
+
+Aucun compte par défaut n'est versionné. Dans Render Dashboard → service `gestion-ecole-api`
+→ **Shell**, créer le super-administrateur puis le directeur de l'école de test :
+
+```bash
+python -m app.cli create-superadmin \
+  --full-name "Administrateur" --email "admin@exemple.tg" --password "<mot-de-passe>"
+
+curl -s -X POST https://gestion-ecole-api.onrender.com/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"identifier":"admin@exemple.tg","password":"<mot-de-passe>"}'
+# récupérer access_token
+
+curl -s -X POST https://gestion-ecole-api.onrender.com/api/v1/schools \
+  -H "Authorization: Bearer <access_token>" -H 'Content-Type: application/json' \
+  -d '{"name":"École Test"}'
+# récupérer l'id de l'école
+
+python -m app.cli create-director \
+  --full-name "Directeur Test" --email "directeur@exemple.tg" \
+  --school-id '<id-de-l-ecole>' --password '<mot-de-passe>'
+```
+
+Ces commandes n'utilisent pas l'API : elles amorcent uniquement les premiers comptes et ne
+modifient pas les rôles autorisés sur les routes (D013).
+
+## 5. Tester les routes M2
+
+```bash
+curl -s -X POST https://gestion-ecole-api.onrender.com/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"identifier":"directeur@exemple.tg","password":"<mot-de-passe>"}'
+
+TOKEN='<access_token du directeur>'
+API='https://gestion-ecole-api.onrender.com/api/v1'
+
+curl -s -H "Authorization: Bearer $TOKEN" "$API/me"
+curl -s -H "Authorization: Bearer $TOKEN" "$API/school"
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  "$API/academic-years" -d '{"label":"2026-2027","start_date":"2026-09-01","end_date":"2027-06-30","is_current":true}'
+curl -s -H "Authorization: Bearer $TOKEN" "$API/students"
+```
+
+Le schéma exact des charges utiles est visible dans Swagger (`/docs`) et dans `docs/API.md`.
+
+## 6. Configuration à compléter plus tard
+
+- `CORS_ORIGINS` : remplacer `http://localhost:5173` par l'origine du frontend Cloudflare Pages
+  dès son déploiement (séparer plusieurs origines par des virgules).
+- `FRONTEND_URL` : même origine, utilisée pour les liens de réinitialisation.
+- `BREVO_API_KEY`, `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME` : renseigner quand les e-mails seront actifs
+  (ports SMTP bloqués sur Render, d'où `EMAIL_BACKEND=brevo`).
+- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` : renseigner avant l'upload de fichiers ;
+  buckets et préfixes sont déjà configurés dans le blueprint (D010, D011).
+- Passer du plan `free` à un plan payant avant tout pilote réel.
