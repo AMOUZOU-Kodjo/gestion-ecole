@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  qualite:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: scolarite
+          POSTGRES_PASSWORD: scolarite
+          POSTGRES_DB: scolarite_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U scolarite -d scolarite_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Installer Python 3.12 et les dépendances
+        run: |
+          uv python install 3.12
+          make install
+      - name: Lint
+        run: make lint
+      - name: Tests
+        run: make test
+        env:
+          DATABASE_URL: postgresql+psycopg://scolarite:scolarite@localhost:5432/scolarite_test
