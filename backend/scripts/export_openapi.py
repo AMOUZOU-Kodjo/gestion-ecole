@@ -51,8 +51,9 @@ def generer_markdown() -> str:
             "",
             "## État des jalons",
             "",
-            "M0 (ce socle) : configuration, `/health`, format d'erreur.",
-            "M1 à M7 : ajout progressif des routes décrites dans `SKILL.md` §8.",
+            "M0 : socle technique (configuration, `/health`, format d'erreur).",
+            "M1 : authentification, rôles, multi-écoles, audit, `/health/db`.",
+            "M2 à M7 : ajout progressif des routes décrites dans `SKILL.md` §8.",
         ]
     )
     return "\n".join(lignes) + "\n"

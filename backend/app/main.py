@@ -3,7 +3,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import health
+from app.api.v1 import auth, health, me, schools, users
 from app.core.config import settings
 from app.core.errors import ApiError, api_error_handler
 
@@ -12,7 +12,7 @@ app = FastAPI(
     version="0.1.0",
     description=(
         "Gestion des frais, encaissements et reçus des écoles privées au Togo. "
-        "Les routes métier seront ajoutées au fur et à mesure des jalons M1 à M7."
+        "Les routes métier seront ajoutées au fur et à mesure des jalons M2 à M7."
     ),
 )
 
@@ -26,3 +26,5 @@ app.add_middleware(
 
 app.add_exception_handler(ApiError, api_error_handler)
 app.include_router(health.router)
+for routeur in (health.router, me.router, auth.router, schools.router, users.router):
+    app.include_router(routeur, prefix="/api/v1")
