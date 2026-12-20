@@ -3,6 +3,8 @@
 from typing import Any, cast
 
 from fastapi import Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 
@@ -33,6 +35,21 @@ async def api_error_handler(_request: Request, exc: Exception) -> JSONResponse:
                 "code": erreur.code,
                 "message": erreur.message,
                 "details": erreur.details,
+            }
+        },
+    )
+
+
+async def validation_error_handler(_request: Request, exc: Exception) -> JSONResponse:
+    """Convertit les erreurs Pydantic/FastAPI dans le même format que les autres."""
+    erreur = cast(RequestValidationError, exc)
+    return JSONResponse(
+        status_code=422,
+        content={
+            "error": {
+                "code": "VALIDATION_ERROR",
+                "message": "Données de requête invalides",
+                "details": {"errors": jsonable_encoder(erreur.errors())},
             }
         },
     )
