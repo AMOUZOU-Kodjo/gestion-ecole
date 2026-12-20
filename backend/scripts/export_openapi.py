@@ -56,7 +56,9 @@ def generer_markdown() -> str:
             "M2 : structure scolaire, élèves, parents, import CSV avec rapport ligne par ligne.",
             "M3 : frais, barèmes, échéanciers idempotents et remises (arrondi entier).",
             "M4 : paiements, imputation, reçus numérotés vérifiables, annulation et clôture.",
-            "M5 à M7 : ajout progressif des routes décrites dans `SKILL.md` §8.",
+            "M5 : impayés filtrables, relances et modèles de messages, promesses de paiement, "
+            "tableau de bord du directeur et exports CSV/XLSX/PDF.",
+            "M6 à M7 : ajout progressif des routes décrites dans `SKILL.md` §8.",
         ]
     )
     return "\n".join(lignes) + "\n"

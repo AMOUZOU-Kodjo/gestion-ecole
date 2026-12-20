@@ -8,6 +8,7 @@ from app.api.v1 import (
     academic,
     auth,
     fees,
+    followup,
     guardians,
     health,
     me,
@@ -48,6 +49,7 @@ for routeur in (
     academic.router,
     fees.router,
     payments.router,
+    followup.router,
     guardians.router,
     students.router,
 ):

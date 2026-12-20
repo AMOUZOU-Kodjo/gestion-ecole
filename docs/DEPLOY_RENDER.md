@@ -10,10 +10,12 @@ Le blueprint `render.yaml` ne contient que des valeurs non secrètes ou génér�
 Plan `free` pour les essais : mise en veille après inactivité, premier réveil d'environ une minute.
 Le cahier demande une instance payante pour un pilote avec un vrai caissier.
 
-## État actuel (20/12/2026 — M4)
+## État actuel (20/12/2026 — M5 en attente de déploiement)
 
-Service déployé et migrations appliquées jusqu'à `head` (`0005_payments_receipts`). Un test de bout
-en bout a validé : `/health`, `/docs`, `/openapi.json`, connexion, `/me`, `/school`, création
+Service déployé et migrations appliquées jusqu'à `0005_payments_receipts`. Le prochain
+déploiement appliquera automatiquement `0006_followup_dashboard` (relances, modèles de messages,
+promesses). La migration a été validée en `upgrade`/`check`/`downgrade`/`upgrade` sur PostgreSQL
+local. Un test de bout en bout a validé : `/health`, `/docs`, `/openapi.json`, connexion, `/me`, `/school`, création
 d'année/niveau/classe, création d'élève avec matricule, recherche, inscription en doublon refusée
 (409), parent et liage, import CSV `dry_run` puis réel, refus d'un `school_id` forgé (422), refus
 à un enseignant (403), `/health/db` en super-admin. Le test M3 a ajouté : création d'un type de

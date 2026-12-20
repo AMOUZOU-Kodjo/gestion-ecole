@@ -33,6 +33,12 @@ Statuts : **Accepté** = appliqué dans le code · **À confirmer** = en attente
 | D023 | M4 : seuls `accountant` et `director` accèdent aux écritures de caisse (paiements, reçus, annulations, clôtures). L'annulation suit RG9 : le comptable demande, le directeur approuve ou rejette ; aucune suppression physique (RG6). Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
 | D024 | M4 : chaque paiement exige un en-tête `Idempotency-Key` propre à l'école ; une clé rejouée renvoie la réponse mémorisée (200) sans créer de second reçu. Les modifications financières sont journalisées avec acteur, date, IP et valeurs avant/après (RG7). | 20/12/2026 |
 | D025 | M4 : le QR code du reçu pointe vers `GET /public/receipts/verify` avec une signature HMAC de `RECEIPT_HMAC_SECRET` (`school_id:numéro`), comparée à temps constant. Le PDF A5 est généré à la demande, jamais stocké. | 20/12/2026 |
+| D026 | M5 : le journal des encaissements, l'état des impayés et la situation par élève sont exportables en **CSV (séparateur `;`), XLSX et PDF** ; la situation est renvoyée en JSON par défaut. Chaque export est journalisé (RG7). P004 est tranché. Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
+| D027 | M5 : RG11 est exposé par `PATCH /reminders/{id}` tant que le statut est `pending` ; `POST /reminders/{id}/mark-sent` verrouille ensuite la relance. Le texte saisi lors du PATCH est rendu avec les cinq variables autorisées, comme à la préparation. Aucun envoi automatique : l'API ne produit que le texte et le lien `https://wa.me/228XXXXXXXX?text=...`, avec numéros togolais normalisés ; un numéro invalide est ignoré sans bloquer la préparation. P006 est tranché. Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
+| D028 | M5 : lecture des impayés, relances, promesses, situations, dashboard et exports pour `director`, `accountant` et `secretary` ; création/modification pour `director` et `accountant`. `teacher` et `parent` sont exclus en phase 1 (portail parents en phase 2). Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
+| D029 | M5 : les périodes du dashboard sont calendaires — jour courant, semaine lundi→dimanche, mois civil — cohérentes avec la clôture de caisse. « Attendu » = somme des échéances non annulées après remises, « encaissé » = somme de `amount_paid`, « impayé » = différence ; le taux est un pourcentage arrondi à 2 décimales. Les encaissements jour/semaine/mois comptent les paiements `valid` par `paid_at` UTC. Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
+| D030 | M5 : une promesse suit un statut **manuel** (`pending`, `fulfilled`, `cancelled`) sans rapprochement automatique avec un paiement. `GET /payment-promises?due_only=true` affiche les rappels du caissier à la date promise. Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
+| D031 | M5 : `POST /reminders/prepare` accepte une liste explicite de `student_ids` ; sans liste, les filtres de `/overdue` sont appliqués. Une seule relance par élève, sur le solde le plus élevé. Si aucun parent n'est lié, un brouillon est créé avec le nom « Parent » et sans lien WhatsApp. Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
 
 ## Points à confirmer avec l'utilisateur
 
@@ -41,9 +47,7 @@ Ces sujets sont des écarts entre le cahier et le skill, ou des hypothèses du c
 | ID | Sujet | Pourquoi il faut trancher |
 | --- | --- | --- |
 | P002 | Remises : seuil chiffré déclenchant l'approbation director, et remise limitée à un type de frais | La répartition et l'arrondi sont tranchés (D017/D018/D019) ; le seuil reste à chiffrer avec une école pilote. |
-| P004 | Exports PDF et « situation par élève » (F7.2) | Le skill ne liste que CSV/XLSX pour `payments` et `overdue`. |
 | P005 | Partage du reçu au parent via WhatsApp (F5.4) | Aucun endpoint dédié dans la liste du skill. |
-| P006 | Relance modifiable avant envoi (RG11) | Aucun `PATCH` prévu dans la liste des endpoints. |
 | P007 | Réinitialisation du mot de passe par le directeur (F1.4) | Seuls `forgot` et `reset` sont listés. |
 | P008 | Reprise des soldes à l'ouverture de l'année suivante (F2.3) | `POST /academic-years/{id}/close` existe, la reprise n'est pas décrite. |
 | P009 | Bourses et remise fratrie (F4.4) | Le modèle `discount` ne les distingue pas. |

@@ -10,7 +10,7 @@ from app.core.security import hash_password
 from app.core.structure import StudentFeeStatus
 from app.models.academic import AcademicYear, Classroom, Level
 from app.models.fees import FeeSchedule, FeeScheduleLine, FeeType, StudentFee
-from app.models.guardian import Guardian
+from app.models.guardian import Guardian, StudentGuardian
 from app.models.school import School
 from app.models.student import Enrollment, Student
 from app.models.user import User
@@ -241,13 +241,34 @@ def make_student_fee(
 def make_guardian(
     db: Session, school: School, *, full_name: str = "Parent Test", phone: str | None = None
 ) -> Guardian:
-    """Créer un parent avec un numéro unique."""
+    """Créer un parent avec un numéro togolais à 8 chiffres."""
     guardian = Guardian(
         school_id=school.id,
         full_name=full_name,
-        phone=phone or f"9{uuid.uuid4().int % 100_000_000:08d}"[:9],
+        phone=phone or f"9{uuid.uuid4().int % 10_000_000:07d}",
         is_whatsapp=True,
     )
     db.add(guardian)
     db.flush()
     return guardian
+
+
+def link_guardian(
+    db: Session,
+    school: School,
+    student: Student,
+    guardian: Guardian,
+    *,
+    is_primary: bool = True,
+) -> StudentGuardian:
+    """Lier un parent à un élève."""
+    lien = StudentGuardian(
+        school_id=school.id,
+        student_id=student.id,
+        guardian_id=guardian.id,
+        relationship="Parent",
+        is_primary=is_primary,
+    )
+    db.add(lien)
+    db.flush()
+    return lien

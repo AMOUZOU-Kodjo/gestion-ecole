@@ -28,6 +28,8 @@
 | POST | `/api/v1/cash-closings/{closing_id}/approve` | Valider une clôture de caisse (directeur) |
 | GET | `/api/v1/classrooms` | Lister les classes |
 | POST | `/api/v1/classrooms` | Créer une classe |
+| GET | `/api/v1/dashboard/by-classroom` | Taux de recouvrement par classe |
+| GET | `/api/v1/dashboard/summary` | Tableau de bord du directeur |
 | GET | `/api/v1/enrollments` | Lister les inscriptions |
 | POST | `/api/v1/enrollments` | Inscrire un élève |
 | PATCH | `/api/v1/enrollments/{enrollment_id}` | Modifier une inscription |
@@ -35,6 +37,8 @@
 | POST | `/api/v1/enrollments/{enrollment_id}/discounts` | Accorder une remise (directeur) |
 | GET | `/api/v1/enrollments/{enrollment_id}/fees` | Lister les échéances d'une inscription |
 | POST | `/api/v1/enrollments/{enrollment_id}/generate-fees` | Générer les échéances d'une inscription |
+| GET | `/api/v1/exports/overdue` | Exporter l'état des impayés |
+| GET | `/api/v1/exports/payments` | Exporter le journal des encaissements |
 | GET | `/api/v1/fee-schedules` | Lister les barèmes |
 | POST | `/api/v1/fee-schedules` | Créer un barème |
 | GET | `/api/v1/fee-schedules/{schedule_id}` | Lire un barème |
@@ -48,6 +52,11 @@
 | GET | `/api/v1/levels` | Lister les niveaux |
 | POST | `/api/v1/levels` | Créer un niveau |
 | GET | `/api/v1/me` | Lire son profil |
+| GET | `/api/v1/overdue` | Lister les impayés échus |
+| GET | `/api/v1/payment-promises` | Lister les promesses |
+| POST | `/api/v1/payment-promises` | Enregistrer une promesse de paiement |
+| PATCH | `/api/v1/payment-promises/{promise_id}` | Modifier une promesse |
+| POST | `/api/v1/payment-promises/{promise_id}/close` | Clôturer une promesse |
 | GET | `/api/v1/payments` | Lister les paiements de l'école |
 | POST | `/api/v1/payments` | Enregistrer un paiement (clé Idempotency-Key obligatoire) |
 | GET | `/api/v1/payments/{payment_id}` | Lire un paiement |
@@ -56,6 +65,14 @@
 | GET | `/api/v1/receipts` | Lister les reçus |
 | GET | `/api/v1/receipts/{receipt_id}` | Lire un reçu |
 | GET | `/api/v1/receipts/{receipt_id}/pdf` | Télécharger le reçu au format PDF (A5) |
+| GET | `/api/v1/reminder-templates` | Lister les modèles |
+| POST | `/api/v1/reminder-templates` | Créer un modèle de message |
+| DELETE | `/api/v1/reminder-templates/{template_id}` | Archiver un modèle de message |
+| PATCH | `/api/v1/reminder-templates/{template_id}` | Modifier un modèle de message |
+| GET | `/api/v1/reminders` | File de suivi |
+| POST | `/api/v1/reminders/prepare` | Préparer une ou plusieurs relances |
+| PATCH | `/api/v1/reminders/{reminder_id}` | Corriger un brouillon |
+| POST | `/api/v1/reminders/{reminder_id}/mark-sent` | Confirmer l'envoi manuel d'une relance |
 | GET | `/api/v1/school` | Lire le profil de son école |
 | PATCH | `/api/v1/school` | Modifier le profil de son école |
 | GET | `/api/v1/schools` | Lister les écoles |
@@ -71,6 +88,7 @@
 | GET | `/api/v1/students/{student_id}/guardians` | Lister les parents d'un élève |
 | POST | `/api/v1/students/{student_id}/guardians` | Lier un parent à un élève |
 | DELETE | `/api/v1/students/{student_id}/guardians/{guardian_id}` | Délier un parent d'un élève |
+| GET | `/api/v1/students/{student_id}/statement` | Situation d'un élève (JSON, CSV, XLSX ou PDF) |
 | GET | `/api/v1/terms` | Lister les périodes |
 | POST | `/api/v1/terms` | Créer une période |
 | GET | `/api/v1/users` | Lister les utilisateurs |
@@ -102,4 +120,5 @@ M1 : authentification, rôles, multi-écoles, audit, `/health/db`.
 M2 : structure scolaire, élèves, parents, import CSV avec rapport ligne par ligne.
 M3 : frais, barèmes, échéanciers idempotents et remises (arrondi entier).
 M4 : paiements, imputation, reçus numérotés vérifiables, annulation et clôture.
-M5 à M7 : ajout progressif des routes décrites dans `SKILL.md` §8.
+M5 : impayés filtrables, relances et modèles de messages, promesses de paiement, tableau de bord du directeur et exports CSV/XLSX/PDF.
+M6 à M7 : ajout progressif des routes décrites dans `SKILL.md` §8.
