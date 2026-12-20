@@ -13,6 +13,8 @@ Statuts : **Accepté** = appliqué dans le code · **À confirmer** = en attente
 | D003 | `GET /health` répond sans authentification et **sans ouvrir de connexion** à la base. Un test le prouve. `/health/db` (rôle `super_admin`) sera ajouté en M1. | 20/12/2026 |
 | D004 | La cible du projet reste **Python 3.12**. L'environnement local fournit Python 3.14 par défaut ; les vérifications utilisent un environnement `uv` en 3.12.8. Docker n'est pas installé localement : les conteneurs sont décrits, non exécutés ici. | 20/12/2026 |
 | D005 | Les erreurs d'API utilisent dès M0 le format uniforme `{ "error": { "code", "message", "details" } }`, pour ne pas avoir à le refactoriser plus tard. | 20/12/2026 |
+| D006 | **Tous les rôles** (`super_admin`, `director`, `accountant`, `secretary`, `teacher`, `parent`) sont modélisés et contrôlés dès M1, simultanément. Les routes des phases 2 et 3 restent fermées jusqu'aux jalons qui les créent. Décision prise par l'utilisateur le 20/12/2026. | 20/12/2026 |
+| D007 | Les tests utilisent une **vraie base PostgreSQL**, jamais SQLite. Une instance locale isolée sert les tests sur le port 55432 via `TEST_DATABASE_URL` ; la CI utilise son service PostgreSQL sur le port 5432. | 20/12/2026 |
 
 ## Points à confirmer avec l'utilisateur
 
@@ -29,7 +31,6 @@ Ces sujets sont des écarts entre le cahier et le skill, ou des hypothèses du c
 | P007 | Réinitialisation du mot de passe par le directeur (F1.4) | Seuls `forgot` et `reset` sont listés. |
 | P008 | Reprise des soldes à l'ouverture de l'année suivante (F2.3) | `POST /academic-years/{id}/close` existe, la reprise n'est pas décrite. |
 | P009 | Bourses et remise fratrie (F4.4) | Le modèle `discount` ne les distingue pas. |
-| P010 | Rôles `teacher` et `parent` | Le skill les énumère dès M1 ; le cahier les place en phase 3 et 2. |
 | P011 | Nom commercial, nom de domaine, noms des buckets R2 | Le cahier les laisse ouverts ; le skill utilise des valeurs provisoires. |
 | P012 | Prix, agrégateur de paiement, plans payants, formalités juridiques sur les mineurs, calendrier et modèle de bulletin | Questions ouvertes du cahier (§15) ; le skill interdit de les trancher seul. |
 
