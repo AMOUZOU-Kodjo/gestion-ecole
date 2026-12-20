@@ -25,8 +25,11 @@ class Settings(BaseSettings):
     cookie_domain: str = ""
     cors_origins: str = "http://localhost:5173"
     public_api_url: str = "http://localhost:8000"
+    frontend_url: str = "http://localhost:5173"
 
     email_backend: str = "smtp"
+    smtp_host: str = "mailpit"
+    smtp_port: int = 1025
     brevo_api_key: str = ""
     mail_from_email: str = ""
     mail_from_name: str = ""
