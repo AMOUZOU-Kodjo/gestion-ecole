@@ -3,7 +3,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import auth, health, me, schools, users
+from app.api.v1 import academic, auth, guardians, health, me, schools, students, users
 from app.core.config import settings
 from app.core.errors import ApiError, api_error_handler
 
@@ -26,5 +26,14 @@ app.add_middleware(
 
 app.add_exception_handler(ApiError, api_error_handler)
 app.include_router(health.router)
-for routeur in (health.router, me.router, auth.router, schools.router, users.router):
+for routeur in (
+    health.router,
+    me.router,
+    auth.router,
+    schools.router,
+    users.router,
+    academic.router,
+    guardians.router,
+    students.router,
+):
     app.include_router(routeur, prefix="/api/v1")

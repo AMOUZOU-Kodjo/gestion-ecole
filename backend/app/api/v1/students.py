@@ -1,0 +1,576 @@
+"""Élèves, inscriptions, import CSV et recherche rapide."""
+
+import csv
+from datetime import UTC, date, datetime
+from io import StringIO
+from typing import Annotated, Any, NamedTuple, cast
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, File, Query, Request, UploadFile, status
+from sqlalchemy import or_, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.audit import log_audit
+from app.core.deps import current_school_id, get_db, require_roles
+from app.core.errors import ApiError
+from app.core.matricule import allocate_matricule, allocate_matricules, preview_matricules
+from app.core.pagination import Paginated, paginate
+from app.core.scoping import get_scoped
+from app.core.structure import STRUCTURE_MANAGERS, EnrollmentStatus, StudentStatus
+from app.models.academic import AcademicYear, Classroom
+from app.models.guardian import Guardian, StudentGuardian
+from app.models.student import Enrollment, Student
+from app.models.user import User
+from app.schemas.student import (
+    EnrollmentCreate,
+    EnrollmentOut,
+    EnrollmentUpdate,
+    ImportLineError,
+    ImportLineOut,
+    StudentCreate,
+    StudentEnrollmentCreate,
+    StudentImportReport,
+    StudentOut,
+    StudentUpdate,
+)
+
+router = APIRouter(tags=["students"])
+DbSession = Annotated[Session, Depends(get_db)]
+Manager = Annotated[User, Depends(require_roles(*STRUCTURE_MANAGERS))]
+SchoolId = Annotated[UUID, Depends(current_school_id)]
+
+CSV_COLUMNS = ("last_name", "first_name", "birth_date", "sex", "classroom", "status")
+CSV_DELIMITER = ";"
+
+
+class _ParsedLine(NamedTuple):
+    """Ligne CSV validée, prête à être créée."""
+
+    line: int
+    last_name: str
+    first_name: str
+    birth_date: date | None
+    sex: str | None
+    classroom: Classroom
+    status: StudentStatus
+
+
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client else "inconnu"
+
+
+def _scoped(db: Session, model: type[Any], entity_id: UUID, school_id: UUID, code: str) -> Any:
+    """Résolveur local avec un code d'erreur par ressource."""
+    return get_scoped(db, model, entity_id, school_id, code)
+
+
+def _validated_classroom(
+    db: Session, classroom_id: UUID, academic_year_id: UUID, school_id: UUID
+) -> Classroom:
+    """La classe doit appartenir à l'école et à l'année demandée."""
+    classroom = _scoped(db, Classroom, classroom_id, school_id, "CLASSROOM_NOT_FOUND")
+    if classroom.academic_year_id != academic_year_id:
+        raise ApiError(422, "CLASSROOM_YEAR_MISMATCH", "La classe n'appartient pas à cette année")
+    return classroom
+
+
+def _erreur_ligne(line: int, field: str, code: str, message: str) -> ImportLineError:
+    return ImportLineError(line=line, field=field, code=code, message=message)
+
+
+def _parse_csv(
+    contenu: str, classes: dict[str, list[Classroom]]
+) -> tuple[list[_ParsedLine], list[ImportLineError], int]:
+    """Valider chaque ligne sans toucher à la base."""
+    lecteur = csv.DictReader(StringIO(contenu), delimiter=CSV_DELIMITER)
+    if tuple(lecteur.fieldnames or ()) != CSV_COLUMNS:
+        raise ApiError(
+            422,
+            "CSV_INVALID_HEADER",
+            "Les en-têtes du CSV ne correspondent pas au format attendu",
+            {"expected": list(CSV_COLUMNS), "received": lecteur.fieldnames or []},
+        )
+
+    valides: list[_ParsedLine] = []
+    erreurs: list[ImportLineError] = []
+    total = 0
+    for ligne in lecteur:
+        total += 1
+        numero = lecteur.line_num
+        local: list[ImportLineError] = []
+
+        nom = (ligne.get("last_name") or "").strip()
+        prenom = (ligne.get("first_name") or "").strip()
+        classe = (ligne.get("classroom") or "").strip()
+        if not nom:
+            local.append(_erreur_ligne(numero, "last_name", "REQUIRED", "Nom obligatoire"))
+        if not prenom:
+            local.append(_erreur_ligne(numero, "first_name", "REQUIRED", "Prénom obligatoire"))
+        if not classe:
+            local.append(_erreur_ligne(numero, "classroom", "REQUIRED", "Classe obligatoire"))
+
+        naissance: date | None = None
+        brute_naissance = (ligne.get("birth_date") or "").strip()
+        if brute_naissance:
+            try:
+                naissance = date.fromisoformat(brute_naissance)
+            except ValueError:
+                local.append(
+                    _erreur_ligne(
+                        numero,
+                        "birth_date",
+                        "DATE_INVALID",
+                        "Date attendue au format AAAA-MM-JJ",
+                    )
+                )
+
+        sexe = (ligne.get("sex") or "").strip() or None
+        if sexe is not None and len(sexe) > 10:
+            local.append(
+                _erreur_ligne(numero, "sex", "TOO_LONG", "Le sexe ne dépasse pas 10 caractères")
+            )
+
+        brut_statut = (ligne.get("status") or "").strip()
+        try:
+            statut = StudentStatus(brut_statut) if brut_statut else StudentStatus.ENROLLED
+        except ValueError:
+            statut = StudentStatus.ENROLLED
+            local.append(
+                _erreur_ligne(
+                    numero,
+                    "status",
+                    "STATUS_INVALID",
+                    f"Statuts acceptés : {', '.join(item.value for item in StudentStatus)}",
+                )
+            )
+
+        candidats = classes.get(classe, [])
+        salle: Classroom | None = None
+        if classe and not candidats:
+            local.append(
+                _erreur_ligne(numero, "classroom", "CLASSROOM_NOT_FOUND", "Classe introuvable")
+            )
+        elif len(candidats) > 1:
+            local.append(
+                _erreur_ligne(
+                    numero, "classroom", "CLASSROOM_AMBIGUOUS", "Plusieurs classes portent ce nom"
+                )
+            )
+        elif candidats:
+            salle = candidats[0]
+
+        if local:
+            erreurs.extend(local)
+        elif salle is not None:
+            valides.append(_ParsedLine(numero, nom, prenom, naissance, sexe, salle, statut))
+    return valides, erreurs, total
+
+
+@router.post(
+    "/students",
+    response_model=StudentOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Créer un élève",
+)
+def create_student(
+    payload: StudentCreate,
+    request: Request,
+    db: DbSession,
+    manager: Manager,
+    school_id: SchoolId,
+) -> Student:
+    """Créer l'élève, son matricule et son inscription dans une transaction."""
+    year = _scoped(db, AcademicYear, payload.academic_year_id, school_id, "YEAR_NOT_FOUND")
+    if year.closed_at is not None:
+        raise ApiError(409, "YEAR_CLOSED", "Cette année scolaire est clôturée")
+    _validated_classroom(db, payload.classroom_id, year.id, school_id)
+    matricule = allocate_matricule(
+        db, school_id=school_id, academic_year_id=year.id, start_year=year.start_date.year
+    )
+    student = Student(
+        school_id=school_id,
+        academic_year_id=year.id,
+        matricule=matricule,
+        **payload.model_dump(exclude={"academic_year_id", "classroom_id"}),
+    )
+    try:
+        db.add(student)
+        db.flush()
+        enrollment = Enrollment(
+            school_id=school_id,
+            student_id=student.id,
+            academic_year_id=year.id,
+            classroom_id=payload.classroom_id,
+            status=EnrollmentStatus.ACTIVE,
+        )
+        db.add(enrollment)
+        db.flush()
+        log_audit(
+            db,
+            action="STUDENT_CREATED",
+            entity="student",
+            entity_id=str(student.id),
+            user_id=manager.id,
+            school_id=school_id,
+            ip=_client_ip(request),
+            after={"matricule": matricule, "classroom_id": str(payload.classroom_id)},
+        )
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise ApiError(409, "STUDENT_EXISTS", "Cet élève existe déjà") from exc
+    db.refresh(student)
+    return student
+
+
+@router.get("/students", response_model=Paginated[StudentOut], summary="Lister les élèves")
+def list_students(
+    db: DbSession,
+    manager: Manager,
+    school_id: SchoolId,
+    include_archived: bool = False,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> Paginated[StudentOut]:
+    """Lister les élèves de l'école, archivés exclus par défaut."""
+    statement = select(Student).where(Student.school_id == school_id)
+    if not include_archived:
+        statement = statement.where(Student.archived_at.is_(None))
+    resultat = paginate(
+        db, statement.order_by(Student.last_name, Student.first_name), page, page_size
+    )
+    return cast(Paginated[StudentOut], resultat)
+
+
+@router.get("/students/search", response_model=Paginated[StudentOut], summary="Rechercher un élève")
+def search_students(
+    q: Annotated[str, Query(min_length=1, max_length=100)],
+    db: DbSession,
+    manager: Manager,
+    school_id: SchoolId,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> Paginated[StudentOut]:
+    """Recherche rapide par nom, matricule ou téléphone d'un parent (F3.4)."""
+    motif = f"%{q.strip()}%"
+    statement = (
+        select(Student)
+        .distinct()
+        .outerjoin(StudentGuardian, StudentGuardian.student_id == Student.id)
+        .outerjoin(Guardian, Guardian.id == StudentGuardian.guardian_id)
+        .where(
+            Student.school_id == school_id,
+            or_(
+                Student.last_name.ilike(motif),
+                Student.first_name.ilike(motif),
+                Student.matricule.ilike(motif),
+                Guardian.phone.ilike(motif),
+            ),
+        )
+    )
+    resultat = paginate(
+        db, statement.order_by(Student.last_name, Student.first_name), page, page_size
+    )
+    return cast(Paginated[StudentOut], resultat)
+
+
+@router.post(
+    "/students/import",
+    response_model=StudentImportReport,
+    summary="Importer des élèves depuis un CSV",
+)
+async def import_students(
+    fichier: Annotated[UploadFile, File(...)],
+    request: Request,
+    db: DbSession,
+    manager: Manager,
+    school_id: SchoolId,
+    dry_run: Annotated[bool, Query()] = False,
+) -> StudentImportReport:
+    """Importer les élèves d'une année courante, avec rapport ligne par ligne."""
+    try:
+        contenu = (await fichier.read()).decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ApiError(400, "CSV_ENCODING", "Le fichier doit être encodé en UTF-8") from exc
+
+    year = db.scalar(
+        select(AcademicYear).where(
+            AcademicYear.school_id == school_id,
+            AcademicYear.is_current.is_(True),
+            AcademicYear.closed_at.is_(None),
+        )
+    )
+    if year is None:
+        raise ApiError(409, "NO_CURRENT_YEAR", "Aucune année scolaire courante n'est ouverte")
+
+    classes = db.scalars(
+        select(Classroom).where(
+            Classroom.school_id == school_id, Classroom.academic_year_id == year.id
+        )
+    ).all()
+    index: dict[str, list[Classroom]] = {}
+    for salle in classes:
+        index.setdefault(salle.name, []).append(salle)
+
+    valides, erreurs, total = _parse_csv(contenu, index)
+    if dry_run:
+        matricules = preview_matricules(
+            db,
+            school_id=school_id,
+            academic_year_id=year.id,
+            start_year=year.start_date.year,
+            count=len(valides),
+        )
+    else:
+        matricules = allocate_matricules(
+            db,
+            school_id=school_id,
+            academic_year_id=year.id,
+            start_year=year.start_date.year,
+            count=len(valides),
+        )
+
+    lignes: list[ImportLineOut] = []
+    for ligne, matricule in zip(valides, matricules, strict=True):
+        identifiant: UUID | None = None
+        if not dry_run:
+            eleve = Student(
+                school_id=school_id,
+                academic_year_id=year.id,
+                matricule=matricule,
+                last_name=ligne.last_name,
+                first_name=ligne.first_name,
+                birth_date=ligne.birth_date,
+                sex=ligne.sex,
+                status=ligne.status,
+            )
+            db.add(eleve)
+            db.flush()
+            db.add(
+                Enrollment(
+                    school_id=school_id,
+                    student_id=eleve.id,
+                    academic_year_id=year.id,
+                    classroom_id=ligne.classroom.id,
+                    status=EnrollmentStatus.ACTIVE,
+                )
+            )
+            identifiant = eleve.id
+        lignes.append(
+            ImportLineOut(
+                line=ligne.line,
+                matricule=matricule,
+                last_name=ligne.last_name,
+                first_name=ligne.first_name,
+                classroom=ligne.classroom.name,
+                status=ligne.status,
+                id=identifiant,
+            )
+        )
+
+    if not dry_run:
+        log_audit(
+            db,
+            action="STUDENTS_IMPORTED",
+            entity="student",
+            user_id=manager.id,
+            school_id=school_id,
+            ip=_client_ip(request),
+            after={"total": total, "created": len(lignes), "failed": total - len(valides)},
+        )
+        db.commit()
+
+    return StudentImportReport(
+        dry_run=dry_run,
+        total=total,
+        created=0 if dry_run else len(lignes),
+        failed=total - len(valides),
+        errors=erreurs,
+        lines=lignes,
+    )
+
+
+@router.get(
+    "/students/{student_id}/enrollments",
+    response_model=Paginated[EnrollmentOut],
+    summary="Lister les inscriptions d'un élève",
+)
+def list_student_enrollments(
+    student_id: UUID,
+    db: DbSession,
+    manager: Manager,
+    school_id: SchoolId,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> Paginated[EnrollmentOut]:
+    """Inscriptions d'un élève, dans la limite de son école."""
+    student = _scoped(db, Student, student_id, school_id, "STUDENT_NOT_FOUND")
+    statement = select(Enrollment).where(
+        Enrollment.school_id == school_id, Enrollment.student_id == student.id
+    )
+    resultat = paginate(
+        db, statement.order_by(Enrollment.created_at, Enrollment.id), page, page_size
+    )
+    return cast(Paginated[EnrollmentOut], resultat)
+
+
+@router.post(
+    "/students/{student_id}/enrollments",
+    response_model=EnrollmentOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Inscrire un élève",
+)
+def create_student_enrollment(
+    student_id: UUID,
+    payload: StudentEnrollmentCreate,
+    db: DbSession,
+    manager: Manager,
+    school_id: SchoolId,
+) -> Enrollment:
+    """Créer une inscription depuis la fiche de l'élève."""
+    return create_enrollment(
+        EnrollmentCreate(student_id=student_id, **payload.model_dump()),
+        db=db,
+        manager=manager,
+        school_id=school_id,
+    )
+
+
+@router.get("/students/{student_id}", response_model=StudentOut, summary="Lire un élève")
+def get_student(student_id: UUID, db: DbSession, manager: Manager, school_id: SchoolId) -> Student:
+    """Détail d'un élève de l'école courante."""
+    return _scoped(db, Student, student_id, school_id, "STUDENT_NOT_FOUND")
+
+
+@router.patch("/students/{student_id}", response_model=StudentOut, summary="Modifier un élève")
+def update_student(
+    student_id: UUID,
+    payload: StudentUpdate,
+    request: Request,
+    db: DbSession,
+    manager: Manager,
+    school_id: SchoolId,
+) -> Student:
+    """Modifier l'élève ; le matricule reste immuable."""
+    student = _scoped(db, Student, student_id, school_id, "STUDENT_NOT_FOUND")
+    data = payload.model_dump(exclude_unset=True)
+    archive = data.pop("archive", None)
+    before = {field: getattr(student, field) for field in data}
+    for field, value in data.items():
+        setattr(student, field, value)
+    if archive is True:
+        student.archived_at = datetime.now(UTC)
+    if archive is False:
+        student.archived_at = None
+    log_audit(
+        db,
+        action="STUDENT_UPDATED",
+        entity="student",
+        entity_id=str(student.id),
+        user_id=manager.id,
+        school_id=school_id,
+        ip=_client_ip(request),
+        before=before,
+        after={**data, **({"archived": archive} if archive is not None else {})},
+    )
+    db.commit()
+    db.refresh(student)
+    return student
+
+
+@router.post(
+    "/enrollments",
+    response_model=EnrollmentOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Inscrire un élève",
+)
+def create_enrollment(
+    payload: EnrollmentCreate, db: DbSession, manager: Manager, school_id: SchoolId
+) -> Enrollment:
+    """Créer l'inscription unique d'un élève pour une année."""
+    student = _scoped(db, Student, payload.student_id, school_id, "STUDENT_NOT_FOUND")
+    _scoped(db, AcademicYear, payload.academic_year_id, school_id, "YEAR_NOT_FOUND")
+    _validated_classroom(db, payload.classroom_id, payload.academic_year_id, school_id)
+    enrollment = Enrollment(
+        school_id=school_id,
+        student_id=student.id,
+        **payload.model_dump(exclude={"student_id"}),
+    )
+    try:
+        db.add(enrollment)
+        db.flush()
+        log_audit(
+            db,
+            action="ENROLLMENT_CREATED",
+            entity="enrollment",
+            entity_id=str(enrollment.id),
+            user_id=manager.id,
+            school_id=school_id,
+            after={"student_id": str(student.id)},
+        )
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise ApiError(409, "ENROLLMENT_EXISTS", "Cet élève est déjà inscrit cette année") from exc
+    db.refresh(enrollment)
+    return enrollment
+
+
+@router.get(
+    "/enrollments", response_model=Paginated[EnrollmentOut], summary="Lister les inscriptions"
+)
+def list_enrollments(
+    db: DbSession,
+    manager: Manager,
+    school_id: SchoolId,
+    student_id: UUID | None = None,
+    academic_year_id: UUID | None = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> Paginated[EnrollmentOut]:
+    """Lister les inscriptions avec filtres élève et année."""
+    statement = select(Enrollment).where(Enrollment.school_id == school_id)
+    if student_id is not None:
+        statement = statement.where(Enrollment.student_id == student_id)
+    if academic_year_id is not None:
+        statement = statement.where(Enrollment.academic_year_id == academic_year_id)
+    resultat = paginate(
+        db, statement.order_by(Enrollment.created_at, Enrollment.id), page, page_size
+    )
+    return cast(Paginated[EnrollmentOut], resultat)
+
+
+@router.patch(
+    "/enrollments/{enrollment_id}", response_model=EnrollmentOut, summary="Modifier une inscription"
+)
+def update_enrollment(
+    enrollment_id: UUID,
+    payload: EnrollmentUpdate,
+    request: Request,
+    db: DbSession,
+    manager: Manager,
+    school_id: SchoolId,
+) -> Enrollment:
+    """Changer de classe ou de statut d'inscription."""
+    enrollment = _scoped(db, Enrollment, enrollment_id, school_id, "ENROLLMENT_NOT_FOUND")
+    data = payload.model_dump(exclude_unset=True)
+    if "classroom_id" in data:
+        _validated_classroom(db, data["classroom_id"], enrollment.academic_year_id, school_id)
+    before = {field: getattr(enrollment, field) for field in data}
+    for field, value in data.items():
+        setattr(enrollment, field, value)
+    log_audit(
+        db,
+        action="ENROLLMENT_UPDATED",
+        entity="enrollment",
+        entity_id=str(enrollment.id),
+        user_id=manager.id,
+        school_id=school_id,
+        ip=_client_ip(request),
+        before=before,
+        after=data,
+    )
+    db.commit()
+    db.refresh(enrollment)
+    return enrollment

@@ -20,6 +20,9 @@ Statuts : **Accepté** = appliqué dans le code · **À confirmer** = en attente
 | D010 | Le bucket R2 privé de production est `gestion-ecole`, sur l'endpoint S3 Cloudflare fourni. L'identifiant de compte est stocké dans `.env` (non versionné) et l'endpoint est dérivé de `R2_ACCOUNT_ID`. Les clés d'accès restent à renseigner. | 20/12/2026 |
 | D011 | Les fichiers privés et les sauvegardes utilisent **le même bucket** `gestion-ecole`, distingués par les préfixes `recus/` et `backups/`. Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
 | D012 | Le matricule élève suit le format `AAAA-NNNN` : `AAAA` est l'année scolaire de début, `NNNN` un compteur à 4 chiffres **par école et par année scolaire**, jamais réutilisé. Exemple : `2026-0001`. Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
+| D013 | Les écritures de structure, élèves et parents (M2) sont limitées au **directeur** et à la **secrétaire**, conformément au cahier (F2/F3). Les rôles comptable, enseignant et parent n'y ont pas accès dans ce jalon. | 20/12/2026 |
+| D014 | Le CSV d'import élèves utilise les en-têtes exacts `last_name;first_name;birth_date;sex;classroom;status` (séparateur `;`, UTF-8 avec BOM toléré). Le matricule est généré (D012) sur l'année scolaire courante ; `status` accepte `enrolled`, `transferred`, `dropped` (vide = `enrolled`) ; `classroom` est le nom exact d'une classe de l'année courante et toute ambiguïté est signalée ligne par ligne. Aucun parent n'est créé (D009). Ancien point P014, confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
+| D015 | Aucune route `DELETE` n'est exposée en M2 pour les périodes, niveaux et classes : le cahier ne définit pas leur historisation et les données dépendantes restent protégées par des clés étrangères. Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
 
 ## Points à confirmer avec l'utilisateur
 
@@ -38,7 +41,6 @@ Ces sujets sont des écarts entre le cahier et le skill, ou des hypothèses du c
 | P009 | Bourses et remise fratrie (F4.4) | Le modèle `discount` ne les distingue pas. |
 | P011 | Nom commercial et nom de domaine | Les buckets, préfixes et clés d'accès R2 sont renseignés (D010, D011). |
 | P012 | Prix, agrégateur de paiement, plans payants, formalités juridiques sur les mineurs, calendrier et modèle de bulletin | Questions ouvertes du cahier (§15) ; le skill interdit de les trancher seul. |
-| P014 | Colonnes exactes du CSV d'import d'élèves (le « sans parents » est tranché en D009) | Nécessaire pour écrire le rapport ligne par ligne du jalon M2 sans inventer de schéma. |
 
 ## Procédure
 
