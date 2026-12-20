@@ -15,6 +15,7 @@ Statuts : **Accepté** = appliqué dans le code · **À confirmer** = en attente
 | D005 | Les erreurs d'API utilisent dès M0 le format uniforme `{ "error": { "code", "message", "details" } }`, pour ne pas avoir à le refactoriser plus tard. | 20/12/2026 |
 | D006 | **Tous les rôles** (`super_admin`, `director`, `accountant`, `secretary`, `teacher`, `parent`) sont modélisés et contrôlés dès M1, simultanément. Les routes des phases 2 et 3 restent fermées jusqu'aux jalons qui les créent. Décision prise par l'utilisateur le 20/12/2026. | 20/12/2026 |
 | D007 | Les tests utilisent une **vraie base PostgreSQL**, jamais SQLite. Une instance locale isolée sert les tests sur le port 55432 via `TEST_DATABASE_URL` ; la CI utilise son service PostgreSQL sur le port 5432. | 20/12/2026 |
+| D008 | L'URL Neon fournie par l'utilisateur est utilisée comme `DATABASE_URL` de **développement**, stockée uniquement dans `.env` (non versionné). `TEST_DATABASE_URL` reste une base locale isolée : la fixture de test fait `drop_all` et ne doit jamais viser Neon. À confirmer si cette base doit aussi servir en production. | 20/12/2026 |
 
 ## Points à confirmer avec l'utilisateur
 
@@ -33,6 +34,8 @@ Ces sujets sont des écarts entre le cahier et le skill, ou des hypothèses du c
 | P009 | Bourses et remise fratrie (F4.4) | Le modèle `discount` ne les distingue pas. |
 | P011 | Nom commercial, nom de domaine, noms des buckets R2 | Le cahier les laisse ouverts ; le skill utilise des valeurs provisoires. |
 | P012 | Prix, agrégateur de paiement, plans payants, formalités juridiques sur les mineurs, calendrier et modèle de bulletin | Questions ouvertes du cahier (§15) ; le skill interdit de les trancher seul. |
+| P013 | Format du matricule à la création d'un élève (ex. `2026-0001`, séquentiel par école et par année ?) | Le cahier ne précise pas la règle de numérotation. |
+| P014 | Colonnes attendues du CSV d'import d'élèves, et import des parents en même temps ou séparément | Nécessaire pour écrire le rapport ligne par ligne du jalon M2 sans inventer de schéma. |
 
 ## Procédure
 
