@@ -19,6 +19,7 @@ Statuts : **Accepté** = appliqué dans le code · **À confirmer** = en attente
 | D009 | L'import CSV du jalon M2 crée **uniquement les élèves**, sans créer ni lier de comptes parents. Le rattachement des parents se fera dans une étape séparée, non dans l'import. Confirmé par l'utilisateur le 20/12/2026 (« la production sans parents »). | 20/12/2026 |
 | D010 | Le bucket R2 privé de production est `gestion-ecole`, sur l'endpoint S3 Cloudflare fourni. L'identifiant de compte est stocké dans `.env` (non versionné) et l'endpoint est dérivé de `R2_ACCOUNT_ID`. Les clés d'accès restent à renseigner. | 20/12/2026 |
 | D011 | Les fichiers privés et les sauvegardes utilisent **le même bucket** `gestion-ecole`, distingués par les préfixes `recus/` et `backups/`. Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
+| D012 | Le matricule élève suit le format `AAAA-NNNN` : `AAAA` est l'année scolaire de début, `NNNN` un compteur à 4 chiffres **par école et par année scolaire**, jamais réutilisé. Exemple : `2026-0001`. Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
 
 ## Points à confirmer avec l'utilisateur
 
@@ -37,7 +38,6 @@ Ces sujets sont des écarts entre le cahier et le skill, ou des hypothèses du c
 | P009 | Bourses et remise fratrie (F4.4) | Le modèle `discount` ne les distingue pas. |
 | P011 | Nom commercial et nom de domaine | Les buckets, préfixes et clés d'accès R2 sont renseignés (D010, D011). |
 | P012 | Prix, agrégateur de paiement, plans payants, formalités juridiques sur les mineurs, calendrier et modèle de bulletin | Questions ouvertes du cahier (§15) ; le skill interdit de les trancher seul. |
-| P013 | Format du matricule à la création d'un élève (ex. `2026-0001`, séquentiel par école et par année ?) | Le cahier ne précise pas la règle de numérotation. |
 | P014 | Colonnes exactes du CSV d'import d'élèves (le « sans parents » est tranché en D009) | Nécessaire pour écrire le rapport ligne par ligne du jalon M2 sans inventer de schéma. |
 
 ## Procédure
