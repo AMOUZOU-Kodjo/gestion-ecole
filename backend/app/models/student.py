@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.structure import EnrollmentStatus, StudentStatus
 from app.db.base import Base
+from app.models.enums import enum_values
 from app.models.mixins import SchoolScopedMixin, TimestampMixin
 
 
@@ -50,7 +51,9 @@ class Student(Base, TimestampMixin, SchoolScopedMixin):
     birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     sex: Mapped[str | None] = mapped_column(String(10), nullable=True)
     status: Mapped[StudentStatus] = mapped_column(
-        Enum(StudentStatus, name="student_status"), nullable=False, default=StudentStatus.ENROLLED
+        Enum(StudentStatus, name="student_status", values_callable=enum_values),
+        nullable=False,
+        default=StudentStatus.ENROLLED,
     )
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
@@ -83,7 +86,7 @@ class Enrollment(Base, TimestampMixin, SchoolScopedMixin):
         index=True,
     )
     status: Mapped[EnrollmentStatus] = mapped_column(
-        Enum(EnrollmentStatus, name="enrollment_status"),
+        Enum(EnrollmentStatus, name="enrollment_status", values_callable=enum_values),
         nullable=False,
         default=EnrollmentStatus.ACTIVE,
     )

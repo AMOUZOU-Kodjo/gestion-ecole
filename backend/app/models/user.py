@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.roles import Role
 from app.db.base import Base
+from app.models.enums import enum_values
 from app.models.mixins import TimestampMixin, utcnow
 
 
@@ -28,7 +29,9 @@ class User(Base, TimestampMixin):
     email: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
     phone: Mapped[str | None] = mapped_column(String(30), nullable=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
-    role: Mapped[Role] = mapped_column(Enum(Role, name="user_role"), nullable=False)
+    role: Mapped[Role] = mapped_column(
+        Enum(Role, name="user_role", values_callable=enum_values), nullable=False
+    )
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     password_changed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
