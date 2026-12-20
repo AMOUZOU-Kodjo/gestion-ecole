@@ -20,6 +20,12 @@
 | POST | `/api/v1/auth/password/forgot` | Demander la réinitialisation du mot de passe |
 | POST | `/api/v1/auth/password/reset` | Réinitialiser le mot de passe |
 | POST | `/api/v1/auth/refresh` | Rafraîchir le jeton |
+| GET | `/api/v1/cancellation-requests` | Lister les demandes d'annulation |
+| POST | `/api/v1/cancellation-requests/{demande_id}/approve` | Approuver une annulation (directeur) |
+| POST | `/api/v1/cancellation-requests/{demande_id}/reject` | Rejeter une annulation (directeur) |
+| GET | `/api/v1/cash-closings` | Lister les clôtures de caisse |
+| POST | `/api/v1/cash-closings` | Clôturer la caisse d'une date |
+| POST | `/api/v1/cash-closings/{closing_id}/approve` | Valider une clôture de caisse (directeur) |
 | GET | `/api/v1/classrooms` | Lister les classes |
 | POST | `/api/v1/classrooms` | Créer une classe |
 | GET | `/api/v1/enrollments` | Lister les inscriptions |
@@ -42,6 +48,14 @@
 | GET | `/api/v1/levels` | Lister les niveaux |
 | POST | `/api/v1/levels` | Créer un niveau |
 | GET | `/api/v1/me` | Lire son profil |
+| GET | `/api/v1/payments` | Lister les paiements de l'école |
+| POST | `/api/v1/payments` | Enregistrer un paiement (clé Idempotency-Key obligatoire) |
+| GET | `/api/v1/payments/{payment_id}` | Lire un paiement |
+| POST | `/api/v1/payments/{payment_id}/cancellation-requests` | Demander l'annulation d'un paiement |
+| GET | `/api/v1/public/receipts/verify` | Vérifier publiquement un reçu |
+| GET | `/api/v1/receipts` | Lister les reçus |
+| GET | `/api/v1/receipts/{receipt_id}` | Lire un reçu |
+| GET | `/api/v1/receipts/{receipt_id}/pdf` | Télécharger le reçu au format PDF (A5) |
 | GET | `/api/v1/school` | Lire le profil de son école |
 | PATCH | `/api/v1/school` | Modifier le profil de son école |
 | GET | `/api/v1/schools` | Lister les écoles |
@@ -87,4 +101,5 @@ M0 : socle technique (configuration, `/health`, format d'erreur).
 M1 : authentification, rôles, multi-écoles, audit, `/health/db`.
 M2 : structure scolaire, élèves, parents, import CSV avec rapport ligne par ligne.
 M3 : frais, barèmes, échéanciers idempotents et remises (arrondi entier).
-M4 à M7 : ajout progressif des routes décrites dans `SKILL.md` §8.
+M4 : paiements, imputation, reçus numérotés vérifiables, annulation et clôture.
+M5 à M7 : ajout progressif des routes décrites dans `SKILL.md` §8.

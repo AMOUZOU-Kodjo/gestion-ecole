@@ -28,6 +28,11 @@ Statuts : **Accepté** = appliqué dans le code · **À confirmer** = en attente
 | D018 | Le modèle `discount` du skill n'a pas de `fee_type_id` : en M3 la remise s'applique donc à **toutes les échéances impayées de l'inscription**, et non à un seul type de frais. Une remise par type de frais reste à spécifier si besoin (P002). | 20/12/2026 |
 | D019 | Le seuil de remise « director only » n'étant pas chiffré, toute remise en M3 exige le rôle `director` et est journalisée avec `approved_by`. P002 reste partiellement ouvert sur le seuil et la remise par type de frais. Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
 | D020 | Aucune bourse ni remise fratrie en M3 : le modèle `discount` ne couvre que `amount` et `percent`, conformément au skill. P009 reste ouvert et sera traité séparément. Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
+| D021 | M4 : les reçus portent le format `R-AAAA-000123`, séquentiel sans trou par école et par **année scolaire**. Le compteur est verrouillé par `SELECT ... FOR UPDATE` et incrémenté dans la transaction du paiement. P001 est ainsi tranché. Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
+| D022 | M4 : une avance est stockée dans `payment.unallocated_amount` ; aucune échéance ne devient négative, le solde élève reste positif ou nul. Un paiement supérieur au solde est refusé sauf `allow_advance: true`. P003 est ainsi tranché. Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
+| D023 | M4 : seuls `accountant` et `director` accèdent aux écritures de caisse (paiements, reçus, annulations, clôtures). L'annulation suit RG9 : le comptable demande, le directeur approuve ou rejette ; aucune suppression physique (RG6). Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
+| D024 | M4 : chaque paiement exige un en-tête `Idempotency-Key` propre à l'école ; une clé rejouée renvoie la réponse mémorisée (200) sans créer de second reçu. Les modifications financières sont journalisées avec acteur, date, IP et valeurs avant/après (RG7). | 20/12/2026 |
+| D025 | M4 : le QR code du reçu pointe vers `GET /public/receipts/verify` avec une signature HMAC de `RECEIPT_HMAC_SECRET` (`school_id:numéro`), comparée à temps constant. Le PDF A5 est généré à la demande, jamais stocké. | 20/12/2026 |
 
 ## Points à confirmer avec l'utilisateur
 
@@ -35,9 +40,7 @@ Ces sujets sont des écarts entre le cahier et le skill, ou des hypothèses du c
 
 | ID | Sujet | Pourquoi il faut trancher |
 | --- | --- | --- |
-| P001 | Numérotation des reçus : format `R-2026-000123`, par année **scolaire** | Le cahier (RG2) dit seulement « par école et par année ». |
 | P002 | Remises : seuil chiffré déclenchant l'approbation director, et remise limitée à un type de frais | La répartition et l'arrondi sont tranchés (D017/D018/D019) ; le seuil reste à chiffrer avec une école pilote. |
-| P003 | Avance : solde négatif (RG3) ou crédit `unallocated_amount` (skill §7) | Deux représentations différentes du même cas ; à harmoniser pour l'affichage. |
 | P004 | Exports PDF et « situation par élève » (F7.2) | Le skill ne liste que CSV/XLSX pour `payments` et `overdue`. |
 | P005 | Partage du reçu au parent via WhatsApp (F5.4) | Aucun endpoint dédié dans la liste du skill. |
 | P006 | Relance modifiable avant envoi (RG11) | Aucun `PATCH` prévu dans la liste des endpoints. |

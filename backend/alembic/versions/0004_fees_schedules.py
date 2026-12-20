@@ -17,9 +17,7 @@ down_revision: str | None = "0003_structure_students"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-discount_kind = postgresql.ENUM(
-    "amount", "percent", name="discount_kind", create_type=False
-)
+discount_kind = postgresql.ENUM("amount", "percent", name="discount_kind", create_type=False)
 student_fee_status = postgresql.ENUM(
     "unpaid", "partial", "paid", "cancelled", name="student_fee_status", create_type=False
 )

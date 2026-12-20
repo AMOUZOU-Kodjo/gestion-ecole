@@ -7,8 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.core.roles import Role
 from app.core.security import hash_password
+from app.core.structure import StudentFeeStatus
 from app.models.academic import AcademicYear, Classroom, Level
-from app.models.fees import FeeSchedule, FeeScheduleLine, FeeType
+from app.models.fees import FeeSchedule, FeeScheduleLine, FeeType, StudentFee
 from app.models.guardian import Guardian
 from app.models.school import School
 from app.models.student import Enrollment, Student
@@ -186,6 +187,55 @@ def make_fee_schedule(
         )
     db.flush()
     return schedule
+
+
+def make_student_fee(
+    db: Session,
+    school: School | uuid.UUID,
+    enrollment: Enrollment,
+    *,
+    label: str = "Tranche 1",
+    amount_due: int = 100,
+    due_date: date = date(2026, 10, 1),
+) -> StudentFee:
+    """Créer une échéance complète (type, barème, ligne), sans passer par l'API M3."""
+    ecole = db.get(School, school) if isinstance(school, uuid.UUID) else school
+    annee = db.get(AcademicYear, enrollment.academic_year_id)
+    assert ecole is not None and annee is not None
+    type_frais = make_fee_type(db, ecole)
+    niveau = make_level(db, ecole)
+    bareme = FeeSchedule(
+        school_id=ecole.id,
+        academic_year_id=annee.id,
+        level_id=niveau.id,
+        fee_type_id=type_frais.id,
+        total_amount=amount_due,
+    )
+    db.add(bareme)
+    db.flush()
+    ligne = FeeScheduleLine(
+        school_id=ecole.id,
+        fee_schedule_id=bareme.id,
+        rank=0,
+        due_date=due_date,
+        amount=amount_due,
+    )
+    db.add(ligne)
+    db.flush()
+    fee = StudentFee(
+        school_id=ecole.id,
+        enrollment_id=enrollment.id,
+        fee_type_id=type_frais.id,
+        fee_schedule_line_id=ligne.id,
+        label=label,
+        due_date=due_date,
+        amount_due=amount_due,
+        amount_paid=0,
+        status=StudentFeeStatus.UNPAID,
+    )
+    db.add(fee)
+    db.flush()
+    return fee
 
 
 def make_guardian(

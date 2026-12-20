@@ -4,7 +4,18 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import academic, auth, fees, guardians, health, me, schools, students, users
+from app.api.v1 import (
+    academic,
+    auth,
+    fees,
+    guardians,
+    health,
+    me,
+    payments,
+    schools,
+    students,
+    users,
+)
 from app.core.config import settings
 from app.core.errors import ApiError, api_error_handler, validation_error_handler
 
@@ -36,6 +47,7 @@ for routeur in (
     users.router,
     academic.router,
     fees.router,
+    payments.router,
     guardians.router,
     students.router,
 ):
