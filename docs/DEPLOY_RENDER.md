@@ -10,6 +10,16 @@ Le blueprint `render.yaml` ne contient que des valeurs non secrètes ou génér�
 Plan `free` pour les essais : mise en veille après inactivité, premier réveil d'environ une minute.
 Le cahier demande une instance payante pour un pilote avec un vrai caissier.
 
+## État actuel (20/12/2026)
+
+Service déployé et migrations appliquées jusqu'à `head`. Un test de bout en bout a validé :
+`/health`, `/docs`, `/openapi.json`, connexion, `/me`, `/school`, création d'année/niveau/classe,
+création d'élève avec matricule, recherche, inscription en doublon refusée (409), parent et liage,
+import CSV `dry_run` puis réel, refus d'un `school_id` forgé (422), refus à un enseignant (403),
+`/health/db` en super-admin. Des comptes de démonstration (`admin-render@exemple.tg`,
+`directeur-render@exemple.tg`, `x@exemple.tg`) existent dans la base Neon pour ces essais ;
+le jeu de données de test reste dans l'école « École Test Render ».
+
 ## 2. Créer le service
 
 1. Pousser `master` sur `github.com/AMOUZOU-Kodjo/gestion-ecole.git` (déjà fait pour ce jalon).
@@ -20,15 +30,15 @@ Le cahier demande une instance payante pour un pilote avec un vrai caissier.
 5. `JWT_SECRET` et `RECEIPT_HMAC_SECRET` sont générés automatiquement par Render.
 6. Appliquer le blueprint ; attendre la fin du premier déploiement.
 
-Le service est alors disponible sur `https://gestion-ecole-api.onrender.com`.
+Le service est alors disponible sur `https://gestion-ecole-api-d993.onrender.com` (suffixe attribué par Render).
 
 ## 3. Vérifier le déploiement
 
 ```bash
-curl -i https://gestion-ecole-api.onrender.com/health
+curl -i https://gestion-ecole-api-d993.onrender.com/health
 # {"status":"ok","app":"scolarite","env":"production"}
 
-curl -i https://gestion-ecole-api.onrender.com/docs   # Swagger UI
+curl -i https://gestion-ecole-api-d993.onrender.com/docs   # Swagger UI
 ```
 
 La route `/health` ne touche pas Neon : elle répond même si la base est en veille.
@@ -43,12 +53,12 @@ Aucun compte par défaut n'est versionné. Dans Render Dashboard → service `ge
 python -m app.cli create-superadmin \
   --full-name "Administrateur" --email "admin@exemple.tg" --password "<mot-de-passe>"
 
-curl -s -X POST https://gestion-ecole-api.onrender.com/api/v1/auth/login \
+curl -s -X POST https://gestion-ecole-api-d993.onrender.com/api/v1/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"identifier":"admin@exemple.tg","password":"<mot-de-passe>"}'
 # récupérer access_token
 
-curl -s -X POST https://gestion-ecole-api.onrender.com/api/v1/schools \
+curl -s -X POST https://gestion-ecole-api-d993.onrender.com/api/v1/schools \
   -H "Authorization: Bearer <access_token>" -H 'Content-Type: application/json' \
   -d '{"name":"École Test"}'
 # récupérer l'id de l'école
@@ -64,12 +74,12 @@ modifient pas les rôles autorisés sur les routes (D013).
 ## 5. Tester les routes M2
 
 ```bash
-curl -s -X POST https://gestion-ecole-api.onrender.com/api/v1/auth/login \
+curl -s -X POST https://gestion-ecole-api-d993.onrender.com/api/v1/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"identifier":"directeur@exemple.tg","password":"<mot-de-passe>"}'
 
 TOKEN='<access_token du directeur>'
-API='https://gestion-ecole-api.onrender.com/api/v1'
+API='https://gestion-ecole-api-d993.onrender.com/api/v1'
 
 curl -s -H "Authorization: Bearer $TOKEN" "$API/me"
 curl -s -H "Authorization: Bearer $TOKEN" "$API/school"
