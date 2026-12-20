@@ -37,14 +37,19 @@ class Settings(BaseSettings):
     r2_account_id: str = ""
     r2_access_key_id: str = ""
     r2_secret_access_key: str = ""
-    r2_bucket_private: str = "scolarite-private"
-    r2_bucket_backups: str = "scolarite-backups"
+    r2_bucket_private: str = ""
+    r2_bucket_backups: str = ""
     cloudinary_url: str = ""
 
     @property
     def cors_origins_list(self) -> list[str]:
         """Origines CORS, séparées par des virgules dans l'environnement."""
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def r2_endpoint(self) -> str:
+        """Endpoint S3 de R2, déduit de l'identifiant de compte."""
+        return f"https://{self.r2_account_id}.r2.cloudflarestorage.com"
 
 
 @lru_cache
