@@ -34,6 +34,7 @@ from app.schemas.student import (
     StudentOut,
     StudentUpdate,
 )
+from app.services.fees import recalculate_unpaid
 
 router = APIRouter(tags=["students"])
 DbSession = Annotated[Session, Depends(get_db)]
@@ -557,9 +558,24 @@ def update_enrollment(
     data = payload.model_dump(exclude_unset=True)
     if "classroom_id" in data:
         _validated_classroom(db, data["classroom_id"], enrollment.academic_year_id, school_id)
-    before = {field: getattr(enrollment, field) for field in data}
+    before = {}
+    for field in data:
+        valeur = getattr(enrollment, field)
+        before[field] = str(valeur) if isinstance(valeur, UUID) else valeur
+    ancienne_classe_id = enrollment.classroom_id
     for field, value in data.items():
         setattr(enrollment, field, value)
+    recalcule = False
+    if "classroom_id" in data and data["classroom_id"] != ancienne_classe_id:
+        ancienne_classe = db.get(Classroom, ancienne_classe_id)
+        nouvelle_classe = db.get(Classroom, data["classroom_id"])
+        if (
+            ancienne_classe is not None
+            and nouvelle_classe is not None
+            and ancienne_classe.level_id != nouvelle_classe.level_id
+        ):
+            recalculate_unpaid(db, enrollment, school_id)
+            recalcule = True
     log_audit(
         db,
         action="ENROLLMENT_UPDATED",
@@ -569,8 +585,24 @@ def update_enrollment(
         school_id=school_id,
         ip=_client_ip(request),
         before=before,
-        after=data,
+        after={
+            **{
+                key: str(value) if isinstance(value, UUID) else value for key, value in data.items()
+            },
+            "fees_recalculated": recalcule,
+        },
     )
+    if recalcule:
+        log_audit(
+            db,
+            action="FEES_RECALCULATED",
+            entity="enrollment",
+            entity_id=str(enrollment.id),
+            user_id=manager.id,
+            school_id=school_id,
+            ip=_client_ip(request),
+            after={"reason": "classroom_level_changed"},
+        )
     db.commit()
     db.refresh(enrollment)
     return enrollment

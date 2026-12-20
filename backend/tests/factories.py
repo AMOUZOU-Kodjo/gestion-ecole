@@ -1,16 +1,17 @@
 """Fabriques de données pour les tests."""
 
 import uuid
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy.orm import Session
 
 from app.core.roles import Role
 from app.core.security import hash_password
 from app.models.academic import AcademicYear, Classroom, Level
+from app.models.fees import FeeSchedule, FeeScheduleLine, FeeType
 from app.models.guardian import Guardian
 from app.models.school import School
-from app.models.student import Student
+from app.models.student import Enrollment, Student
 from app.models.user import User
 
 MOT_DE_PASSE = "motdepasse123"
@@ -121,6 +122,70 @@ def make_student(
     db.add(student)
     db.flush()
     return student
+
+
+def make_enrollment(
+    db: Session,
+    school: School,
+    student: Student,
+    year: AcademicYear,
+    classroom: Classroom,
+) -> Enrollment:
+    """Inscrire un élève dans une classe."""
+    enrollment = Enrollment(
+        school_id=school.id,
+        student_id=student.id,
+        academic_year_id=year.id,
+        classroom_id=classroom.id,
+    )
+    db.add(enrollment)
+    db.flush()
+    return enrollment
+
+
+def make_fee_type(db: Session, school: School, *, code: str | None = None) -> FeeType:
+    """Créer un type de frais."""
+    fee_type = FeeType(
+        school_id=school.id,
+        name="Scolarité",
+        code=code or f"SCOL-{uuid.uuid4().hex[:6]}",
+    )
+    db.add(fee_type)
+    db.flush()
+    return fee_type
+
+
+def make_fee_schedule(
+    db: Session,
+    school: School,
+    year: AcademicYear,
+    level: Level,
+    fee_type: FeeType,
+    *,
+    amounts: tuple[int, ...] = (100, 100, 1),
+) -> FeeSchedule:
+    """Créer un barème avec une tranche par montant fourni."""
+    schedule = FeeSchedule(
+        school_id=school.id,
+        academic_year_id=year.id,
+        level_id=level.id,
+        fee_type_id=fee_type.id,
+        total_amount=sum(amounts),
+    )
+    db.add(schedule)
+    db.flush()
+    for rank, amount in enumerate(amounts):
+        db.add(
+            FeeScheduleLine(
+                school_id=school.id,
+                fee_schedule_id=schedule.id,
+                rank=rank,
+                due_date=date(2026, 10, 1) + timedelta(days=30 * rank),
+                amount=amount,
+            )
+        )
+    db.flush()
+    return schedule
 
 
 def make_guardian(

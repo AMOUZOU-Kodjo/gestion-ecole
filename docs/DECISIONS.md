@@ -24,6 +24,10 @@ Statuts : **Accepté** = appliqué dans le code · **À confirmer** = en attente
 | D014 | Le CSV d'import élèves utilise les en-têtes exacts `last_name;first_name;birth_date;sex;classroom;status` (séparateur `;`, UTF-8 avec BOM toléré). Le matricule est généré (D012) sur l'année scolaire courante ; `status` accepte `enrolled`, `transferred`, `dropped` (vide = `enrolled`) ; `classroom` est le nom exact d'une classe de l'année courante et toute ambiguïté est signalée ligne par ligne. Aucun parent n'est créé (D009). Ancien point P014, confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
 | D015 | Aucune route `DELETE` n'est exposée en M2 pour les périodes, niveaux et classes : le cahier ne définit pas leur historisation et les données dépendantes restent protégées par des clés étrangères. Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
 | D016 | Le backend est déployé sur Render par le blueprint `render.yaml` (Docker, Francfort, plan `free` pour les essais). `DATABASE_URL` pointe sur Neon et est saisie dans le dashboard ; `JWT_SECRET` et `RECEIPT_HMAC_SECRET` sont générés par Render. Les migrations sont jouées au démarrage par le `CMD` du Dockerfile, et les premiers comptes (super-admin, directeur) sont créés par `app.cli` sans modifier les autorisations des routes (D013). | 20/12/2026 |
+| D017 | M3 : montants entiers en FCFA (`BIGINT`, jamais `float`/`Decimal` pour le calcul), total d'un barème égal à la somme de ses tranches, génération idempotente par `(inscription, tranche)`, une seule remise par inscription, répartition sans perte : montant fixe au prorata du solde impayé, pourcentage arrondi à l'entier avec les restes d'arrondi attribués en priorité à la dernière tranche (sans rendre une échéance négative). Les écritures de frais restent limitées au directeur et à la secrétaire (D013). Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
+| D018 | Le modèle `discount` du skill n'a pas de `fee_type_id` : en M3 la remise s'applique donc à **toutes les échéances impayées de l'inscription**, et non à un seul type de frais. Une remise par type de frais reste à spécifier si besoin (P002). | 20/12/2026 |
+| D019 | Le seuil de remise « director only » n'étant pas chiffré, toute remise en M3 exige le rôle `director` et est journalisée avec `approved_by`. P002 reste partiellement ouvert sur le seuil et la remise par type de frais. Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
+| D020 | Aucune bourse ni remise fratrie en M3 : le modèle `discount` ne couvre que `amount` et `percent`, conformément au skill. P009 reste ouvert et sera traité séparément. Confirmé par l'utilisateur le 20/12/2026. | 20/12/2026 |
 
 ## Points à confirmer avec l'utilisateur
 
@@ -32,7 +36,7 @@ Ces sujets sont des écarts entre le cahier et le skill, ou des hypothèses du c
 | ID | Sujet | Pourquoi il faut trancher |
 | --- | --- | --- |
 | P001 | Numérotation des reçus : format `R-2026-000123`, par année **scolaire** | Le cahier (RG2) dit seulement « par école et par année ». |
-| P002 | Remises : répartition au prorata, arrondi sur la dernière tranche, seuil director | Le skill marque lui-même cette règle « à confirmer » (§7). |
+| P002 | Remises : seuil chiffré déclenchant l'approbation director, et remise limitée à un type de frais | La répartition et l'arrondi sont tranchés (D017/D018/D019) ; le seuil reste à chiffrer avec une école pilote. |
 | P003 | Avance : solde négatif (RG3) ou crédit `unallocated_amount` (skill §7) | Deux représentations différentes du même cas ; à harmoniser pour l'affichage. |
 | P004 | Exports PDF et « situation par élève » (F7.2) | Le skill ne liste que CSV/XLSX pour `payments` et `overdue`. |
 | P005 | Partage du reçu au parent via WhatsApp (F5.4) | Aucun endpoint dédié dans la liste du skill. |

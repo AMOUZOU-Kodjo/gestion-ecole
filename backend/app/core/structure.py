@@ -21,3 +21,19 @@ class EnrollmentStatus(StrEnum):
     ACTIVE = "active"
     TRANSFERRED = "transferred"
     DROPPED = "dropped"
+
+
+class DiscountKind(StrEnum):
+    """Formes de remise autorisées (D017)."""
+
+    AMOUNT = "amount"
+    PERCENT = "percent"
+
+
+class StudentFeeStatus(StrEnum):
+    """Statuts d'une échéance (M3 ; `amount_paid` dérivé en M4)."""
+
+    UNPAID = "unpaid"
+    PARTIAL = "partial"
+    PAID = "paid"
+    CANCELLED = "cancelled"

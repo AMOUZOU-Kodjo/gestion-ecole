@@ -25,6 +25,15 @@
 | GET | `/api/v1/enrollments` | Lister les inscriptions |
 | POST | `/api/v1/enrollments` | Inscrire un élève |
 | PATCH | `/api/v1/enrollments/{enrollment_id}` | Modifier une inscription |
+| GET | `/api/v1/enrollments/{enrollment_id}/discounts` | Lister les remises d'une inscription |
+| POST | `/api/v1/enrollments/{enrollment_id}/discounts` | Accorder une remise (directeur) |
+| GET | `/api/v1/enrollments/{enrollment_id}/fees` | Lister les échéances d'une inscription |
+| POST | `/api/v1/enrollments/{enrollment_id}/generate-fees` | Générer les échéances d'une inscription |
+| GET | `/api/v1/fee-schedules` | Lister les barèmes |
+| POST | `/api/v1/fee-schedules` | Créer un barème |
+| GET | `/api/v1/fee-schedules/{schedule_id}` | Lire un barème |
+| GET | `/api/v1/fee-types` | Lister les types de frais |
+| POST | `/api/v1/fee-types` | Créer un type de frais |
 | GET | `/api/v1/guardians` | Lister les parents |
 | POST | `/api/v1/guardians` | Créer un parent |
 | PATCH | `/api/v1/guardians/{guardian_id}` | Modifier un parent |
@@ -77,4 +86,5 @@ Codes HTTP utilisés : 400, 401, 403, 404, 409, 422.
 M0 : socle technique (configuration, `/health`, format d'erreur).
 M1 : authentification, rôles, multi-écoles, audit, `/health/db`.
 M2 : structure scolaire, élèves, parents, import CSV avec rapport ligne par ligne.
-M3 à M7 : ajout progressif des routes décrites dans `SKILL.md` §8.
+M3 : frais, barèmes, échéanciers idempotents et remises (arrondi entier).
+M4 à M7 : ajout progressif des routes décrites dans `SKILL.md` §8.
