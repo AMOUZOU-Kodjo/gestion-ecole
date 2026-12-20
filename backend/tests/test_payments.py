@@ -1,15 +1,20 @@
 """Tests du jalon M4 : paiements, reçus, annulation et clôture."""
 
+import os
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
+from sqlalchemy.pool import NullPool
 
 from app.core.roles import Role
-from app.models.payments import CancellationRequest, Payment, Receipt
+from app.models.payments import CancellationRequest, Payment, PaymentAllocation, Receipt
+from app.schemas.payments import PaymentCreate
+from app.services.payments import create_payment
 from tests.factories import (
     make_academic_year,
     make_classroom,
@@ -434,6 +439,58 @@ def test_numérotation_sans_trou_entre_écoles(client: TestClient, db_session: S
         )
         assert reponse.status_code == 201, reponse.text
         assert reponse.json()["receipt_number"] == "R-2026-000001"
+
+
+def test_deux_paiements_concurrents_sans_trou_ni_double_imputation(
+    db_session: Session,
+) -> None:
+    """Deux paiements simultanés sur la même échéance restent cohérents (RG2, RG5)."""
+    _ecole, comptable, _directeur, inscription, _ = _installation(db_session)
+    fee = make_student_fee(db_session, inscription.school_id, inscription, amount_due=100)
+    school_id = inscription.school_id
+    enrollment_id = inscription.id
+    user_id = comptable.id
+    fee_id = fee.id
+    db_session.commit()
+    moteur = create_engine(os.environ["DATABASE_URL"], poolclass=NullPool)
+
+    def payer(montant: int) -> None:
+        with Session(moteur) as session:
+            resultat, _ = create_payment(
+                session,
+                school_id=school_id,
+                user_id=user_id,
+                key=f"conc-{uuid.uuid4().hex}",
+                payload=PaymentCreate(
+                    enrollment_id=enrollment_id,
+                    amount=montant,
+                    method="cash",
+                    payer_name="Parent",
+                ),
+            )
+            assert resultat.receipt_number.startswith("R-2026-")
+            session.commit()
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(payer, [60, 40]))
+    finally:
+        moteur.dispose()
+
+    db_session.expire_all()
+    assert db_session.get(type(fee), fee_id).amount_paid == 100
+    numeros = [recu.number for recu in db_session.scalars(select(Receipt)).all()]
+    assert len(numeros) == 2 and len(set(numeros)) == 2
+    assert sorted(numeros) == ["R-2026-000001", "R-2026-000002"]
+    total = sum(
+        montant
+        for (montant,) in db_session.execute(
+            select(PaymentAllocation.amount).join(
+                Payment, Payment.id == PaymentAllocation.payment_id
+            )
+        ).all()
+    )
+    assert total == 100
 
 
 def test_date_paid_at_naive_est_normalisée_en_utc(client: TestClient, db_session: Session) -> None:
