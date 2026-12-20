@@ -1,0 +1,28 @@
+"""Point d'entrée de l'API."""
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.v1 import health
+from app.core.config import settings
+from app.core.errors import ApiError, api_error_handler
+
+app = FastAPI(
+    title="API — Gestion de la scolarité",
+    version="0.1.0",
+    description=(
+        "Gestion des frais, encaissements et reçus des écoles privées au Togo. "
+        "Les routes métier seront ajoutées au fur et à mesure des jalons M1 à M7."
+    ),
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.add_exception_handler(ApiError, api_error_handler)
+app.include_router(health.router)
