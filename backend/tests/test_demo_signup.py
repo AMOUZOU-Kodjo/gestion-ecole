@@ -135,3 +135,15 @@ def test_demo_instant_cree_et_connecte(client: TestClient, db_session: Session) 
     school = db_session.get(School, profil["school_id"])
     assert school is not None
     assert school.trial_ends_at is not None
+
+    # La démo doit être pré-remplie (tableaux de bord fonctionnels).
+    from app.models.fees import StudentFee
+    from app.models.payments import Payment
+    from app.models.student import Student
+
+    students = list(db_session.scalars(select(Student).where(Student.school_id == school.id)))
+    fees = list(db_session.scalars(select(StudentFee).where(StudentFee.school_id == school.id)))
+    payments = list(db_session.scalars(select(Payment).where(Payment.school_id == school.id)))
+    assert len(students) >= 20
+    assert len(fees) > 0
+    assert len(payments) > 0
