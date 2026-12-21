@@ -56,6 +56,12 @@ export function AuthProvider({ children }) {
     [chargerProfil],
   )
 
+  const connecterDemoInstantanee = useCallback(async () => {
+    const reponse = await api.post('/public/demo-instant', {}, { skipAuth: true, skipRefresh: true })
+    setAccessToken(reponse.access_token)
+    await chargerProfil()
+  }, [chargerProfil])
+
   const deconnecter = useCallback(async () => {
     try {
       await api.post('/auth/logout', {}, { skipRefresh: true })
@@ -69,8 +75,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   const valeur = useMemo(
-    () => ({ utilisateur, statut, connecter, deconnecter }),
-    [utilisateur, statut, connecter, deconnecter],
+    () => ({ utilisateur, statut, connecter, connecterDemoInstantanee, deconnecter }),
+    [utilisateur, statut, connecter, connecterDemoInstantanee, deconnecter],
   )
 
   return <AuthContext.Provider value={valeur}>{children}</AuthContext.Provider>

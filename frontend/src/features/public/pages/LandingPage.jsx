@@ -105,18 +105,24 @@ export function LandingPage() {
                 relances dans un espace simple, sécurisé et adapté au terrain.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link to="/inscription-demo">
-                  <Button icon={ArrowRight} className="w-full sm:w-auto">Créer mon espace démo</Button>
+                <Link to="/demo">
+                  <Button icon={ArrowRight} className="w-full sm:w-auto">Découvrir la démo</Button>
                 </Link>
-                <a href={WHATSAPP_URL} target="_blank" rel="noreferrer">
-                  <Button variant="secondary" icon={MessageCircle} className="w-full sm:w-auto">
-                    Discuter sur WhatsApp
-                  </Button>
-                </a>
+                <Link to="/inscription-demo">
+                  <Button variant="secondary" className="w-full sm:w-auto">Créer mon espace démo</Button>
+                </Link>
               </div>
               <p className="mt-4 text-sm text-text-muted">
-                Démo 30 jours. Après l’essai, le compte passe en lecture seule jusqu’à réactivation.
+                Accès instantané, sans inscription. Pour garder vos accès, créez ensuite votre espace démo 30 jours.
               </p>
+              <div className="mt-3 flex flex-wrap gap-4 text-sm">
+                <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 font-semibold text-primary underline">
+                  <MessageCircle size={16} aria-hidden="true" /> WhatsApp
+                </a>
+                <a href={MAILTO_URL} className="inline-flex items-center gap-2 font-semibold text-primary underline">
+                  <Mail size={16} aria-hidden="true" /> {EMAIL}
+                </a>
+              </div>
             </motion.div>
 
             <motion.div
@@ -184,14 +190,12 @@ export function LandingPage() {
                 </p>
               </div>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                <Link to="/inscription-demo">
-                  <Button icon={ArrowRight} className="w-full sm:w-auto">Créer mon espace démo</Button>
+                <Link to="/demo">
+                  <Button icon={ArrowRight} className="w-full sm:w-auto">Découvrir la démo</Button>
                 </Link>
-                <a href={MAILTO_URL}>
-                  <Button variant="secondary" icon={Mail} className="w-full sm:w-auto">
-                    Écrire par e-mail
-                  </Button>
-                </a>
+                <Link to="/inscription-demo">
+                  <Button variant="secondary" className="w-full sm:w-auto">Créer mon espace démo</Button>
+                </Link>
                 <a href={WHATSAPP_URL} target="_blank" rel="noreferrer">
                   <Button variant="secondary" icon={MessageCircle} className="w-full sm:w-auto">
                     WhatsApp

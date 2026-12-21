@@ -1,17 +1,43 @@
 """Routes publiques (inscription démo)."""
 
+from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.audit import log_audit
+from app.core.config import settings
 from app.core.deps import get_db
+from app.core.rate_limit import LoginRateLimiter
+from app.core.security import create_access_token, create_refresh_token, hash_token
+from app.models.refresh_token import RefreshToken
+from app.schemas.auth import TokenResponse
 from app.schemas.school import DemoAccountOut, DemoSignupRequest, DemoSignupResponse, SchoolOut
-from app.services.demo import create_demo_signup
+from app.services.demo import create_demo_signup, create_instant_demo
 
 router = APIRouter(tags=["public"])
 DbSession = Annotated[Session, Depends(get_db)]
+REFRESH_COOKIE = "refresh_token"
+REFRESH_PATH = "/api/v1/auth"
+demo_instant_limiter = LoginRateLimiter(max_attempts=10, window_seconds=600)
+
+
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client else "inconnu"
+
+
+def _set_refresh_cookie(response: Response, token: str) -> None:
+    response.set_cookie(
+        key=REFRESH_COOKIE,
+        value=token,
+        httponly=True,
+        secure=settings.app_env == "production",
+        samesite="lax",
+        max_age=settings.jwt_refresh_days * 86400,
+        path=REFRESH_PATH,
+        domain=settings.cookie_domain or None,
+    )
 
 
 @router.post(
@@ -22,7 +48,7 @@ DbSession = Annotated[Session, Depends(get_db)]
 )
 def demo_signup(payload: DemoSignupRequest, request: Request, db: DbSession) -> DemoSignupResponse:
     """Créer une école en essai de 30 jours avec les comptes de démonstration."""
-    school, accounts, trial_ends_at = create_demo_signup(
+    school, director, accounts, trial_ends_at = create_demo_signup(
         db,
         school_name=payload.school_name,
         school_address=payload.school_address,
@@ -32,7 +58,6 @@ def demo_signup(payload: DemoSignupRequest, request: Request, db: DbSession) -> 
         director_phone=payload.director_phone,
         password=payload.password,
     )
-    director = next(account for account in accounts if account.role.value == "director")
     log_audit(
         db,
         action="DEMO_SIGNUP",
@@ -47,7 +72,7 @@ def demo_signup(payload: DemoSignupRequest, request: Request, db: DbSession) -> 
     return DemoSignupResponse(
         school=SchoolOut.model_validate(school),
         trial_ends_at=trial_ends_at,
-        director_identifier=director.identifier,
+        director_identifier=director.email or director.phone or "",
         demo_accounts=[
             DemoAccountOut(
                 role=account.role.value,
@@ -58,3 +83,34 @@ def demo_signup(payload: DemoSignupRequest, request: Request, db: DbSession) -> 
             for account in accounts
         ],
     )
+
+
+@router.post(
+    "/public/demo-instant",
+    response_model=TokenResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Ouvrir une démo instantanée",
+)
+def demo_instant(request: Request, response: Response, db: DbSession) -> TokenResponse:
+    """Créer une école démo one-click et connecter directement le directeur."""
+    ip = _client_ip(request)
+    demo_instant_limiter.check(ip, "demo-instant")
+    demo_instant_limiter.record_failure(ip, "demo-instant")
+    school, director, trial_ends_at = create_instant_demo(db)
+    access = create_access_token(director)
+    refresh, expires_at = create_refresh_token(director)
+    db.add(RefreshToken(user_id=director.id, token_hash=hash_token(refresh), expires_at=expires_at))
+    director.last_login_at = datetime.now(UTC)
+    log_audit(
+        db,
+        action="DEMO_INSTANT",
+        entity="school",
+        entity_id=str(school.id),
+        user_id=director.id,
+        school_id=school.id,
+        ip=ip,
+        after={"school_name": school.name, "trial_ends_at": trial_ends_at.isoformat()},
+    )
+    db.commit()
+    _set_refresh_cookie(response, refresh)
+    return TokenResponse(access_token=access, expires_in=settings.jwt_access_minutes * 60)

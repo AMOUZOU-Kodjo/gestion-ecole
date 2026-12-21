@@ -9,6 +9,7 @@ import { AccessDeniedPage } from '../features/auth/pages/AccessDeniedPage.jsx'
 import { ProfilePage } from '../features/auth/pages/ProfilePage.jsx'
 import { LandingPage } from '../features/public/pages/LandingPage.jsx'
 import { DemoSignupPage } from '../features/public/pages/DemoSignupPage.jsx'
+import { DemoInstantPage } from '../features/public/pages/DemoInstantPage.jsx'
 import { StudentsPage } from '../features/students/pages/StudentsPage.jsx'
 import { StudentDetailPage } from '../features/students/pages/StudentDetailPage.jsx'
 import { FeesPage } from '../features/fees/pages/FeesPage.jsx'
@@ -26,6 +27,7 @@ export function AppRouter() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/demo" element={<DemoInstantPage />} />
         <Route path="/inscription-demo" element={<DemoSignupPage />} />
         <Route path="/connexion" element={<LoginPage />} />
         <Route path="/reinitialisation" element={<ResetPasswordPage />} />

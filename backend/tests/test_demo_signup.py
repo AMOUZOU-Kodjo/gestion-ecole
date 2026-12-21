@@ -116,3 +116,22 @@ def test_super_admin_peut_prolonger_l_essai(client: TestClient, db_session: Sess
     assert body["trial_ends_at"] is not None
     fin = datetime.fromisoformat(body["trial_ends_at"])
     assert fin > datetime.now(UTC) + timedelta(days=29)
+
+
+def test_demo_instant_cree_et_connecte(client: TestClient, db_session: Session) -> None:
+    response = client.post("/api/v1/public/demo-instant")
+
+    assert response.status_code == 201
+    body = response.json()
+    assert "access_token" in body
+    assert body["token_type"] == "bearer"
+
+    me = client.get("/api/v1/me", headers={"Authorization": f"Bearer {body['access_token']}"})
+    assert me.status_code == 200
+    profil = me.json()
+    assert profil["role"] == "director"
+    assert profil["school_id"] is not None
+
+    school = db_session.get(School, profil["school_id"])
+    assert school is not None
+    assert school.trial_ends_at is not None

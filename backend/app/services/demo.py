@@ -85,7 +85,7 @@ def create_demo_signup(
     director_email: str,
     director_phone: str | None,
     password: str,
-) -> tuple[School, list[DemoAccount], datetime]:
+) -> tuple[School, User, list[DemoAccount], datetime]:
     """Créer une école en essai + comptes démo. Les identifiants sont renvoyés une seule fois."""
     email = director_email.strip().lower()
     phone = _normalize_phone(director_phone)
@@ -150,4 +150,23 @@ def create_demo_signup(
         accounts.append(DemoAccount(role, user.full_name, demo_email, generated_password))
 
     db.flush()
-    return school, accounts, trial_ends_at
+    return school, director, accounts, trial_ends_at
+
+
+def create_instant_demo(db: Session) -> tuple[School, User, datetime]:
+    """Créer un espace démo one-click et renvoyer le directeur à connecter."""
+    stamp = secrets.token_hex(3)
+    school_name = f"Ecole Démo {stamp.upper()}"
+    director_email = f"directeur.{stamp}@demo.sukufe.local"
+    director = None
+    school, director, _accounts, trial_ends_at = create_demo_signup(
+        db,
+        school_name=school_name,
+        school_address=None,
+        school_phone=None,
+        director_name="Directeur Démo",
+        director_email=director_email,
+        director_phone=None,
+        password=secrets.token_urlsafe(16),
+    )
+    return school, director, trial_ends_at

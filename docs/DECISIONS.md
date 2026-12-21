@@ -55,6 +55,8 @@ Statuts : **Accepté** = appliqué dans le code · **À confirmer** = en attente
 | D044 | Inscription démo self-service : crée une école en essai de 30 jours, l'année scolaire `2026-2027` courante, le compte directeur (mot de passe choisi) et les comptes démo `accountant`/`secretary`/`teacher`/`parent` avec identifiants/mot de passe générés, affichés une seule fois après création (jamais sur la landing). | 21/12/2026 |
 | D045 | Fin d'essai : `trial_ends_at` sur `school`. Après expiration, les écritures API métier sont refusées (`TRIAL_EXPIRED`, 403) ; lecture/connexion restent possibles. Réactivation manuelle par super-admin (+30 jours). Conservation des données 30 jours après expiration puis suppression manuelle (exception RG6 à exécuter par procédure admin, non automatique). | 21/12/2026 |
 
+| D046 | Démo one-click (`/demo`, `POST /api/v1/public/demo-instant`) : crée automatiquement une école démo d'essai 30 jours (année 2026-2027, comptes démo) puis connecte directement le directeur, sans afficher d'identifiants. Limitation de débit par IP. Complète l'inscription démo classique. | 21/12/2026 |
+
 ## Points à confirmer avec l'utilisateur
 
 Ces sujets sont des écarts entre le cahier et le skill, ou des hypothèses du cahier. **Aucun choix n'est fait ici.**
