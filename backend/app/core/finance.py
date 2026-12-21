@@ -39,3 +39,10 @@ class CashClosingStatus(StrEnum):
 
     OPEN = "open"
     APPROVED = "approved"
+
+
+class CashDirection(StrEnum):
+    """Sens d'un mouvement de caisse hors scolarité."""
+
+    IN = "in"
+    OUT = "out"

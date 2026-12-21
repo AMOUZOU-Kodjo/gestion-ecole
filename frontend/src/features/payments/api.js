@@ -82,6 +82,25 @@ export function rejeterAnnulation(id, reason) {
   return api.post(`/cancellation-requests/${id}/reject`, reason ? { reason } : {})
 }
 
+/** @param {object} [params] */
+export function listerMouvementsCaisse(params = {}) {
+  return api.get('/cash-entries', { params })
+}
+
+export function resumeMouvementsCaisse() {
+  return api.get('/cash-entries/summary')
+}
+
+/** @param {object} corps */
+export function creerMouvementCaisse(corps) {
+  return api.post('/cash-entries', corps)
+}
+
+/** @param {'csv'|'xlsx'} format */
+export function telechargerMouvementsCaisse(format = 'csv') {
+  return api.getBlob(`/cash-entries/export?format=${encodeURIComponent(format)}`)
+}
+
 /** @param {string} q */
 export function rechercherEleves(q) {
   return api.get('/students/search', { params: { q, page: 1, page_size: 20 } })

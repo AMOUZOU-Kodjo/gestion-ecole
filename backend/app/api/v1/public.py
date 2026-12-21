@@ -10,6 +10,7 @@ from app.core.audit import log_audit
 from app.core.config import settings
 from app.core.deps import get_db
 from app.core.rate_limit import LoginRateLimiter
+from app.core.roles import Role
 from app.core.security import create_access_token, create_refresh_token, hash_token
 from app.models.refresh_token import RefreshToken
 from app.schemas.auth import TokenResponse
@@ -91,25 +92,43 @@ def demo_signup(payload: DemoSignupRequest, request: Request, db: DbSession) -> 
     status_code=status.HTTP_201_CREATED,
     summary="Ouvrir une démo instantanée",
 )
-def demo_instant(request: Request, response: Response, db: DbSession) -> TokenResponse:
-    """Créer une école démo one-click et connecter directement le directeur."""
+def demo_instant(
+    request: Request,
+    response: Response,
+    db: DbSession,
+    role: str = "director",
+) -> TokenResponse:
+    """Créer/réutiliser une école démo one-click et connecter le rôle demandé."""
     ip = _client_ip(request)
     demo_instant_limiter.check(ip, "demo-instant")
     demo_instant_limiter.record_failure(ip, "demo-instant")
-    school, director, trial_ends_at = create_instant_demo(db)
-    access = create_access_token(director)
-    refresh, expires_at = create_refresh_token(director)
-    db.add(RefreshToken(user_id=director.id, token_hash=hash_token(refresh), expires_at=expires_at))
-    director.last_login_at = datetime.now(UTC)
+    from app.core.errors import ApiError
+
+    allowed = {Role.DIRECTOR, Role.ACCOUNTANT, Role.SECRETARY, Role.TEACHER, Role.PARENT}
+    try:
+        role_enum = Role(role)
+    except ValueError as exc:
+        raise ApiError(422, "INVALID_ROLE", "Rôle de démo invalide.") from exc
+    if role_enum not in allowed:
+        raise ApiError(422, "INVALID_ROLE", "Rôle de démo invalide.")
+    school, user, trial_ends_at = create_instant_demo(db, role=role_enum)
+    access = create_access_token(user)
+    refresh, expires_at = create_refresh_token(user)
+    db.add(RefreshToken(user_id=user.id, token_hash=hash_token(refresh), expires_at=expires_at))
+    user.last_login_at = datetime.now(UTC)
     log_audit(
         db,
         action="DEMO_INSTANT",
         entity="school",
         entity_id=str(school.id),
-        user_id=director.id,
+        user_id=user.id,
         school_id=school.id,
         ip=ip,
-        after={"school_name": school.name, "trial_ends_at": trial_ends_at.isoformat()},
+        after={
+            "school_name": school.name,
+            "trial_ends_at": trial_ends_at.isoformat(),
+            "role": role_enum.value,
+        },
     )
     db.commit()
     _set_refresh_cookie(response, refresh)

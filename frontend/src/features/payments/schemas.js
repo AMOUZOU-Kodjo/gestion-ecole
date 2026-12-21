@@ -59,3 +59,17 @@ export const METHODES_PAIEMENT = [
   { value: 'bank', label: 'Banque' },
   { value: 'cheque', label: 'Chèque' },
 ]
+
+export const schemaMouvementCaisse = z.object({
+  direction: z.enum(['in', 'out'], { required_error: 'Le sens est obligatoire.' }),
+  amount: z
+    .number({ invalid_type_error: 'Le montant est obligatoire.', required_error: 'Le montant est obligatoire.' })
+    .int('Le montant doit être un nombre entier.')
+    .gt(0, 'Le montant doit être supérieur à 0.'),
+  category: z.string({ required_error: 'La catégorie est obligatoire.' }).trim().min(1, 'La catégorie est obligatoire.').max(120),
+  reason: z.string({ required_error: 'Le motif est obligatoire.' }).trim().min(1, 'Le motif est obligatoire.').max(300),
+  happened_at: z.string().optional().or(z.literal('')),
+  payment_id: z.string().trim().optional().or(z.literal('')),
+  note: z.string().trim().max(500).optional().or(z.literal('')),
+})
+

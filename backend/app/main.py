@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1 import (
     academic,
     auth,
+    cash,
     fees,
     followup,
     guardians,
@@ -46,7 +47,6 @@ app.add_exception_handler(ApiError, api_error_handler)
 app.add_exception_handler(RequestValidationError, validation_error_handler)
 app.include_router(health.router)
 for routeur in (
-    health.router,
     me.router,
     auth.router,
     public.router,
@@ -55,6 +55,7 @@ for routeur in (
     academic.router,
     fees.router,
     payments.router,
+    cash.router,
     followup.router,
     guardians.router,
     students.router,

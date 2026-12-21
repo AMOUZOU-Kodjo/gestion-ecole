@@ -56,8 +56,8 @@ export function AuthProvider({ children }) {
     [chargerProfil],
   )
 
-  const connecterDemoInstantanee = useCallback(async () => {
-    const reponse = await api.post('/public/demo-instant', {}, { skipAuth: true, skipRefresh: true })
+  const connecterDemoInstantanee = useCallback(async (role = 'director') => {
+    const reponse = await api.post(`/public/demo-instant?role=${encodeURIComponent(role)}`, {}, { skipAuth: true, skipRefresh: true })
     setAccessToken(reponse.access_token)
     await chargerProfil()
   }, [chargerProfil])

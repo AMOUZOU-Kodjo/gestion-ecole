@@ -147,3 +147,19 @@ def test_demo_instant_cree_et_connecte(client: TestClient, db_session: Session) 
     assert len(students) >= 20
     assert len(fees) > 0
     assert len(payments) > 0
+
+
+def test_demo_instant_supporte_tous_les_roles(client: TestClient) -> None:
+    school_id = None
+    for role in ["director", "accountant", "secretary", "teacher", "parent"]:
+        response = client.post(f"/api/v1/public/demo-instant?role={role}")
+        assert response.status_code == 201
+        token = response.json()["access_token"]
+        me = client.get("/api/v1/me", headers={"Authorization": f"Bearer {token}"})
+        assert me.status_code == 200
+        profil = me.json()
+        assert profil["role"] == role
+        if school_id is None:
+            school_id = profil["school_id"]
+        else:
+            assert profil["school_id"] == school_id

@@ -3,15 +3,18 @@ import {
   approuverAnnulation,
   approuverCloture,
   creerCloture,
+  creerMouvementCaisse,
   demanderAnnulation,
   lireSituationEleve,
   listerClotures,
   listerDemandesAnnulation,
+  listerMouvementsCaisse,
   listerPaiements,
   listerRecus,
   payer,
   rechercherEleves,
   rejeterAnnulation,
+  resumeMouvementsCaisse,
 } from './api.js'
 
 export function usePaiements(params) {
@@ -25,6 +28,26 @@ export function useRecus(params) {
 export function useClotures(params) {
   return useQuery({ queryKey: ['cash-closings', params], queryFn: () => listerClotures(params) })
 }
+
+export function useMouvementsCaisse(params) {
+  return useQuery({ queryKey: ['cash-entries', params], queryFn: () => listerMouvementsCaisse(params) })
+}
+
+export function useResumeCaisse() {
+  return useQuery({ queryKey: ['cash-entries', 'summary'], queryFn: () => resumeMouvementsCaisse() })
+}
+
+export function useCreerMouvementCaisse() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: creerMouvementCaisse,
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['cash-entries'] }),
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+    ]),
+  })
+}
+
 
 export function useDemandesAnnulation(params) {
   return useQuery({

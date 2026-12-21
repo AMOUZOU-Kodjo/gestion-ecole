@@ -351,8 +351,20 @@ def _demo_bucket(now: datetime) -> str:
     return now.strftime(f"%Y%m%d-{hour:02d}")
 
 
-def create_instant_demo(db: Session) -> tuple[School, User, datetime]:
+def _demo_account_for_role(db: Session, school_id, role: Role) -> User:
+    user = db.scalar(select(User).where(User.school_id == school_id, User.role == role))
+    if user is None:
+        raise ApiError(404, "DEMO_ACCOUNT_NOT_FOUND", "Compte démo introuvable.")
+    return user
+
+
+def create_instant_demo(
+    db: Session, *, role: Role = Role.DIRECTOR
+) -> tuple[School, User, datetime]:
     """Créer/réutiliser une école démo one-click (données réinitialisées toutes les 3h)."""
+    allowed = {Role.DIRECTOR, Role.ACCOUNTANT, Role.SECRETARY, Role.TEACHER, Role.PARENT}
+    if role not in allowed:
+        raise ApiError(422, "INVALID_ROLE", "Rôle de démo invalide.")
     now = datetime.now(UTC)
     bucket = _demo_bucket(now)
     director_email = f"demo.directeur.{bucket}@demo.sukufe.local"
@@ -361,10 +373,10 @@ def create_instant_demo(db: Session) -> tuple[School, User, datetime]:
         school = db.get(School, existing.school_id)
         if school is not None:
             trial_ends_at = school.trial_ends_at or (now + timedelta(days=DEMO_DAYS))
-            return school, existing, trial_ends_at
+            return school, _demo_account_for_role(db, school.id, role), trial_ends_at
 
     school_name = f"Ecole Démo Sukufe ({bucket})"
-    school, director, _accounts, trial_ends_at = create_demo_signup(
+    school, _director, _accounts, trial_ends_at = create_demo_signup(
         db,
         school_name=school_name,
         school_address=None,
@@ -374,4 +386,4 @@ def create_instant_demo(db: Session) -> tuple[School, User, datetime]:
         director_phone=None,
         password=secrets.token_urlsafe(16),
     )
-    return school, director, trial_ends_at
+    return school, _demo_account_for_role(db, school.id, role), trial_ends_at

@@ -2,6 +2,7 @@
 
 from app.models.academic import AcademicYear, Classroom, Level, Term
 from app.models.audit_log import AuditLog
+from app.models.cash import CashEntry as CashEntry
 from app.models.fees import Discount, FeeSchedule, FeeScheduleLine, FeeType, StudentFee
 from app.models.followup import PaymentPromise, ReminderLog, ReminderTemplate
 from app.models.guardian import Guardian, StudentGuardian
