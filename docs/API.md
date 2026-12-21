@@ -121,4 +121,15 @@ M2 : structure scolaire, élèves, parents, import CSV avec rapport ligne par li
 M3 : frais, barèmes, échéanciers idempotents et remises (arrondi entier).
 M4 : paiements, imputation, reçus numérotés vérifiables, annulation et clôture.
 M5 : impayés filtrables, relances et modèles de messages, promesses de paiement, tableau de bord du directeur et exports CSV/XLSX/PDF.
-M6 à M7 : ajout progressif des routes décrites dans `SKILL.md` §8.
+M6 : frontend React consommant ces routes ; aucune route API ajoutée.
+M7 : durcissement et déploiement des services externes.
+
+## Consommation frontend (M6)
+
+- Base configurable par `VITE_API_URL`, préfixe fixe `/api/v1`.
+- `Authorization: Bearer <access_token>` sur les routes protégées ; rafraîchissement automatique via `POST /api/v1/auth/refresh` avec le cookie httpOnly, puis rejeu de la requête.
+- `credentials: 'include'` sur tous les appels, y compris `POST /api/v1/auth/logout`.
+- Aucun `school_id` envoyé : l'API le déduit toujours du jeton (un champ forgé est refusé en 422).
+- Listes paginées : `page`, `page_size` ; réponse `{items, total, page, page_size}`.
+- Fichiers protégés (reçus, situations, exports) : téléchargement par `fetch` avec le jeton Bearer, puis `Blob` ; un lien nu ne porte pas l'en-tête.
+- `POST /api/v1/payments` exige l'en-tête `Idempotency-Key`, conservé par le client jusqu'au succès d'une tentative.

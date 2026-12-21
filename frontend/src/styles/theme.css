@@ -1,0 +1,109 @@
+@import 'tailwindcss';
+@import './fonts.css';
+
+/*
+ * Un seul fichier de thème : variables de marque, thème DaisyUI `scolarite`
+ * et exposition des variables à Tailwind. Aucune couleur ni police n'est
+ * écrite dans les composants.
+ */
+:root {
+  --app-bg: #f3f4f6;
+  --app-surface: #ffffff;
+  --app-border: #e5e7eb;
+  --app-text: #1f2937;
+  --app-text-muted: #4b5563;
+  --app-primary: #1d4ed8;
+  --app-primary-hover: #1e40af;
+  --app-primary-soft: #dbeafe;
+  --app-success: #15803d;
+  --app-warning: #b45309;
+  --app-danger: #b91c1c;
+  --app-info: #0369a1;
+}
+
+@theme {
+  --color-bg: var(--app-bg);
+  --color-surface: var(--app-surface);
+  --color-border: var(--app-border);
+  --color-text: var(--app-text);
+  --color-text-muted: var(--app-text-muted);
+  --color-primary: var(--app-primary);
+  --color-primary-hover: var(--app-primary-hover);
+  --color-primary-soft: var(--app-primary-soft);
+  --color-success: var(--app-success);
+  --color-warning: var(--app-warning);
+  --color-danger: var(--app-danger);
+  --color-info: var(--app-info);
+  --font-sans: 'Quicksand', ui-sans-serif, system-ui, sans-serif;
+}
+
+@plugin 'daisyui' {
+  themes: scolarite --default;
+  logs: false;
+}
+
+@plugin 'daisyui/theme' {
+  name: 'scolarite';
+  default: true;
+  color-scheme: light;
+  themecontroller: false;
+
+  --color-base-100: var(--app-surface);
+  --color-base-200: var(--app-bg);
+  --color-base-300: var(--app-border);
+  --color-base-content: var(--app-text);
+  --color-primary: var(--app-primary);
+  --color-primary-content: var(--app-surface);
+  --color-secondary: var(--app-info);
+  --color-secondary-content: var(--app-surface);
+  --color-accent: var(--app-primary-hover);
+  --color-accent-content: var(--app-surface);
+  --color-neutral: var(--app-text);
+  --color-neutral-content: var(--app-surface);
+  --color-info: var(--app-info);
+  --color-info-content: var(--app-surface);
+  --color-success: var(--app-success);
+  --color-success-content: var(--app-surface);
+  --color-warning: var(--app-warning);
+  --color-warning-content: var(--app-surface);
+  --color-error: var(--app-danger);
+  --color-error-content: var(--app-surface);
+
+  --radius-selector: 0.5rem;
+  --radius-field: 0.375rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+}
+
+@layer base {
+  html {
+    background-color: var(--app-bg);
+    color: var(--app-text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--app-bg);
+    color: var(--app-text);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--app-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
