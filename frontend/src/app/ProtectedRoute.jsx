@@ -10,7 +10,7 @@ export function ProtectedRoute({ roles }) {
 
   if (statut === 'loading') return <Spinner label="Vérification de la session…" />
   if (statut === 'anonymous') {
-    return <Navigate to="/connexion" replace state={{ from: emplacement.pathname }} />
+    return <Navigate to="/" replace state={{ from: emplacement.pathname }} />
   }
   if (roles && !hasAnyRole(utilisateur, roles)) {
     return <Navigate to="/acces-refuse" replace />

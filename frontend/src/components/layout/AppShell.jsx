@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../app/auth-context.js'
 import { useToast } from '../../app/toast-context.js'
@@ -18,6 +18,7 @@ export function AppShell() {
   const grandEcran = useMediaQuery('(min-width: 1024px)')
   const [reduit, setReduit] = useLocalStorage(`sidebar-reduite:${utilisateur?.id || 'anonyme'}`, false)
   const emplacement = useLocation()
+  const navigate = useNavigate()
 
   const { data: ecole } = useQuery({
     queryKey: ['school', utilisateur?.school_id],
@@ -50,6 +51,7 @@ export function AppShell() {
   const seDeconnecter = async () => {
     await deconnecter()
     notify('info', 'Vous êtes déconnecté.')
+    navigate('/', { replace: true })
   }
 
   return (
