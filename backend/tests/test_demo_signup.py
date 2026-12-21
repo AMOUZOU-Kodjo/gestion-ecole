@@ -149,7 +149,7 @@ def test_demo_instant_cree_et_connecte(client: TestClient, db_session: Session) 
     assert len(payments) > 0
 
 
-def test_demo_instant_supporte_tous_les_roles(client: TestClient) -> None:
+def test_demo_instant_supporte_tous_les_roles(client: TestClient, db_session: Session) -> None:
     school_id = None
     for role in ["director", "accountant", "secretary", "teacher", "parent"]:
         response = client.post(f"/api/v1/public/demo-instant?role={role}")
@@ -163,3 +163,10 @@ def test_demo_instant_supporte_tous_les_roles(client: TestClient) -> None:
             school_id = profil["school_id"]
         else:
             assert profil["school_id"] == school_id
+
+    from app.models.guardian import StudentGuardian
+
+    links = list(
+        db_session.scalars(select(StudentGuardian).where(StudentGuardian.school_id == school_id))
+    )
+    assert len(links) >= 1

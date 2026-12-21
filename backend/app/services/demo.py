@@ -15,6 +15,7 @@ from app.core.roles import Role
 from app.core.security import hash_password
 from app.models.academic import AcademicYear, Classroom, Level
 from app.models.fees import FeeSchedule, FeeScheduleLine, FeeType
+from app.models.guardian import Guardian, StudentGuardian
 from app.models.school import School
 from app.models.student import Enrollment, MatriculeCounter, Student
 from app.models.user import User
@@ -343,6 +344,32 @@ def _seed_demo_data(db: Session, school: School, year: AcademicYear, director: U
             ip="demo-seed",
         )
     db.flush()
+
+    # Lien parent démo -> quelques élèves (vue parent réaliste).
+    parent_user = db.scalar(
+        select(User).where(User.school_id == school.id, User.role == Role.PARENT)
+    )
+    if parent_user is not None:
+        guardian = Guardian(
+            school_id=school.id,
+            full_name=parent_user.full_name,
+            phone=parent_user.phone or f"+2289000{school.id.hex[:4]}",
+            is_whatsapp=True,
+            email=parent_user.email,
+        )
+        db.add(guardian)
+        db.flush()
+        for index, student in enumerate(students[:4]):
+            db.add(
+                StudentGuardian(
+                    school_id=school.id,
+                    student_id=student.id,
+                    guardian_id=guardian.id,
+                    relationship="Parent",
+                    is_primary=index == 0,
+                )
+            )
+        db.flush()
 
 
 def _demo_bucket(now: datetime) -> str:
