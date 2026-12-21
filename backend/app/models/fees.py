@@ -8,6 +8,7 @@ from sqlalchemy import (
     Date,
     Enum,
     ForeignKey,
+    Index,
     Integer,
     String,
     UniqueConstraint,
@@ -109,6 +110,8 @@ class StudentFee(Base, TimestampMixin, SchoolScopedMixin):
         UniqueConstraint(
             "enrollment_id", "fee_schedule_line_id", name="uq_student_fee_enrollment_line"
         ),
+        Index("ix_student_fee_school_due_date", "school_id", "due_date"),
+        Index("ix_student_fee_school_status", "school_id", "status"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)

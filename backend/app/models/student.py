@@ -3,7 +3,17 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, Enum, ForeignKey, Integer, String, UniqueConstraint, Uuid
+from sqlalchemy import (
+    Date,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    UniqueConstraint,
+    Uuid,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.structure import EnrollmentStatus, StudentStatus
@@ -36,6 +46,7 @@ class Student(Base, TimestampMixin, SchoolScopedMixin):
     __tablename__ = "student"
     __table_args__ = (
         UniqueConstraint("school_id", "matricule", name="uq_student_school_matricule"),
+        Index("ix_student_school_name", "school_id", "last_name", "first_name"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -64,6 +75,7 @@ class Enrollment(Base, TimestampMixin, SchoolScopedMixin):
     __tablename__ = "enrollment"
     __table_args__ = (
         UniqueConstraint("student_id", "academic_year_id", name="uq_enrollment_student_year"),
+        Index("ix_enrollment_school_student", "school_id", "student_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)

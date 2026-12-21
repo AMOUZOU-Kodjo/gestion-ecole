@@ -1,0 +1,61 @@
+name: Sauvegarde quotidienne
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sauvegarde-neon-r2
+  cancel-in-progress: false
+
+jobs:
+  sauvegarde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+      R2_BUCKET_BACKUPS: ${{ secrets.R2_BACKUP_BUCKET }}
+      R2_PREFIX_BACKUPS: backups/
+      NEON_DATABASE_URL_DIRECT: ${{ secrets.NEON_DATABASE_URL_DIRECT }}
+      AGE_PUBLIC_KEY: ${{ secrets.AGE_PUBLIC_KEY }}
+      PGCONNECT_TIMEOUT: "30"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer les outils de sauvegarde
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y age
+          version=$(pg_dump --version | awk '{print $3}' | cut -d. -f1)
+          if [ "$version" != "16" ]; then
+            echo "pg_dump doit être en PostgreSQL 16 (version détectée : $version)"
+            exit 1
+          fi
+
+      - uses: astral-sh/setup-uv@v5
+      - name: Installer Python 3.12 et les dépendances
+        run: |
+          uv python install 3.12
+          make install
+
+      - name: Exporter la base Neon
+        run: |
+          pg_dump --format=custom --no-owner --no-privileges \
+            --file=backup.dump "$NEON_DATABASE_URL_DIRECT"
+
+      - name: Chiffrer puis envoyer vers R2
+        run: |
+          age -r "$AGE_PUBLIC_KEY" -o backup.dump.age backup.dump
+          rm -f backup.dump
+          cd backend
+          ../.venv/bin/python -m scripts.backup_r2 upload ../backup.dump.age
+
+      - name: Nettoyer les fichiers temporaires
+        if: always()
+        run: rm -f backup.dump backup.dump.age

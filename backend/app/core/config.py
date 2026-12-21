@@ -16,6 +16,8 @@ class Settings(BaseSettings):
 
     app_env: str = "development"
     database_url: str = "postgresql+psycopg://scolarite:scolarite@localhost:5432/scolarite"
+    log_level: str = "INFO"
+    slow_request_ms: int = 1000
 
     jwt_secret: str = ""
     jwt_access_minutes: int = 15

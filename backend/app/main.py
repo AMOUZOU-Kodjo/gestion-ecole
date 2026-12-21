@@ -19,6 +19,9 @@ from app.api.v1 import (
 )
 from app.core.config import settings
 from app.core.errors import ApiError, api_error_handler, validation_error_handler
+from app.core.logging import SlowRequestMiddleware, configure_logging
+
+configure_logging(settings.log_level)
 
 app = FastAPI(
     title="API — Gestion de la scolarité",
@@ -37,6 +40,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.add_middleware(SlowRequestMiddleware, threshold_ms=settings.slow_request_ms)
 app.add_exception_handler(ApiError, api_error_handler)
 app.add_exception_handler(RequestValidationError, validation_error_handler)
 app.include_router(health.router)

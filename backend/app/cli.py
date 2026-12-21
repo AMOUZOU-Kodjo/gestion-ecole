@@ -6,11 +6,13 @@ from uuid import UUID
 
 from sqlalchemy import select
 
+from app.core.config import settings
 from app.core.roles import Role
 from app.core.security import hash_password
 from app.db.session import SessionLocal
 from app.models.school import School
 from app.models.user import User
+from app.seeding import seed_demo
 
 
 def create_superadmin(full_name: str, email: str, phone: str | None, password: str) -> None:
@@ -55,13 +57,31 @@ def create_school_director(
         print(f"Directeur créé : {email}")
 
 
+def seed_demo_data(*, force: bool = False) -> None:
+    """Créer le jeu de démonstration, sans toucher aux autres données."""
+    if settings.app_env == "production" and not force:
+        raise SystemExit(
+            "Refus de créer des données de démonstration en production. "
+            "Utilisez --force uniquement sur une base de test."
+        )
+    with SessionLocal() as db:
+        cree = seed_demo(db)
+    if cree:
+        print("Jeu de données de démonstration créé.")
+    else:
+        print("Jeu de données de démonstration déjà présent : aucune modification.")
+
+
 def main() -> None:
     """Point d'entrée de `python -m app.cli`."""
     parser = argparse.ArgumentParser(description="Administration de la plateforme")
     subparsers = parser.add_subparsers(dest="command")
 
-    seed = subparsers.add_parser("seed", help="Données de démonstration (jalon M7)")
-    seed.set_defaults(handler=lambda args: print("Jeu de données de démonstration : prévu au M7."))
+    seed = subparsers.add_parser("seed", help="Données de démonstration")
+    seed.add_argument(
+        "--force", action="store_true", help="Autoriser l'exécution en environnement production"
+    )
+    seed.set_defaults(handler=lambda args: seed_demo_data(force=args.force))
 
     admin = subparsers.add_parser("create-superadmin", help="Créer le premier compte")
     admin.add_argument("--full-name", required=True)

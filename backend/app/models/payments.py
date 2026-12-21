@@ -9,6 +9,7 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     String,
     UniqueConstraint,
     Uuid,
@@ -32,7 +33,10 @@ class Payment(Base, TimestampMixin, SchoolScopedMixin):
     """Encaissement immuable ; l'annulation se fait par statut."""
 
     __tablename__ = "payment"
-    __table_args__ = (UniqueConstraint("school_id", "idempotency_key", name="uq_payment_idem_key"),)
+    __table_args__ = (
+        UniqueConstraint("school_id", "idempotency_key", name="uq_payment_idem_key"),
+        Index("ix_payment_school_paid_at", "school_id", "paid_at"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     student_id: Mapped[uuid.UUID] = mapped_column(
