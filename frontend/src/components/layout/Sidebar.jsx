@@ -60,12 +60,15 @@ export function Sidebar({ ouvert, reduit, entrees, onClose, onToggleReduit, gran
       >
         <div className="flex min-h-16 items-center justify-between gap-2 border-b border-border px-3">
           {!reduit || !grandEcran ? (
-            <div className="min-w-0">
-              <p className="truncate text-base font-bold text-primary">Gestion scolaire</p>
-              <p className="truncate text-xs text-text-muted">Espace de travail</p>
+            <div className="flex min-w-0 items-center gap-2">
+              <img src="/logo.png" alt="Sukufe" className="h-10 w-auto max-w-[120px] shrink-0 object-contain" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-primary">Sukufe</p>
+                <p className="truncate text-xs text-text-muted">Espace de travail</p>
+              </div>
             </div>
           ) : (
-            <span className="sr-only">Gestion scolaire</span>
+            <img src="/logo.png" alt="Sukufe" className="mx-auto h-9 w-auto max-w-[44px] object-contain" />
           )}
           {grandEcran ? (
             <IconButton
