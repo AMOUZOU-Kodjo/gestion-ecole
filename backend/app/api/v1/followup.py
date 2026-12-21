@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.audit import log_audit
-from app.core.deps import current_school_id, get_db, require_roles
+from app.core.deps import current_school_id, get_db, require_roles, require_writable_school
 from app.core.followup import DashboardPeriod, ExportFormat, PromiseStatus, ReminderStatus
 from app.core.pagination import Paginated
 from app.core.roles import Role
@@ -38,6 +38,7 @@ Reader = Annotated[
 ]
 Writer = Annotated[User, Depends(require_roles(Role.DIRECTOR, Role.ACCOUNTANT))]
 SchoolId = Annotated[UUID, Depends(current_school_id)]
+WritableSchool = Annotated[User, Depends(require_writable_school)]
 
 
 def _telechargement(contenu: bytes, media_type: str, nom: str) -> Response:
@@ -107,6 +108,7 @@ def create_template(
     db: DbSession,
     auteur: Writer,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> ReminderTemplateOut:
     """Variables autorisées : nom_parent, nom_eleve, montant, echeance, ecole."""
     return ReminderTemplateOut.model_validate(
@@ -125,6 +127,7 @@ def update_template(
     db: DbSession,
     auteur: Writer,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> ReminderTemplateOut:
     """Modification journalisée d'un modèle non archivé."""
     return ReminderTemplateOut.model_validate(
@@ -149,6 +152,7 @@ def archive_template(
     db: DbSession,
     auteur: Writer,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> Response:
     """Aucune suppression physique : le modèle est archivé."""
     followup.archive_template(db, school_id, auteur.id, template_id)
@@ -166,6 +170,7 @@ def prepare_reminders(
     db: DbSession,
     auteur: Writer,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> list[ReminderOut]:
     """F6.4/F6.5 : textes et liens WhatsApp préremplis, sans envoi automatique."""
     return followup.prepare_reminders(db, school_id, auteur.id, payload)
@@ -196,6 +201,7 @@ def update_reminder(
     db: DbSession,
     auteur: Writer,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> ReminderOut:
     """RG11 : modification permise uniquement tant que le statut est `pending`."""
     return followup.update_reminder(db, school_id, auteur.id, reminder_id, payload)
@@ -211,6 +217,7 @@ def mark_reminder_sent(
     db: DbSession,
     auteur: Writer,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> ReminderOut:
     """L'utilisateur confirme avoir envoyé le SMS ou ouvert le lien WhatsApp."""
     return followup.mark_reminder_sent(db, school_id, auteur.id, reminder_id)
@@ -252,6 +259,7 @@ def create_promise(
     db: DbSession,
     auteur: Writer,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> PromiseOut:
     """Date et montant obligatoires ; statut initial `pending`."""
     return followup.create_promise(db, school_id, auteur.id, payload)
@@ -266,6 +274,7 @@ def update_promise(
     db: DbSession,
     auteur: Writer,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> PromiseOut:
     """Une promesse clôturée n'est plus modifiable."""
     return followup.update_promise(db, school_id, auteur.id, promise_id, payload)
@@ -282,6 +291,7 @@ def close_promise(
     db: DbSession,
     auteur: Writer,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> PromiseOut:
     """Clôture manuelle : `fulfilled` ou `cancelled`, sans rapprochement automatique."""
     return followup.close_promise(db, school_id, auteur.id, promise_id, payload)

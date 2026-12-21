@@ -51,6 +51,10 @@ Statuts : **Accepté** = appliqué dans le code · **À confirmer** = en attente
 | D041 | M7 : les filtres multi-écoles les plus fréquents sont couverts par sept index composites (élèves, inscriptions, frais, paiements, relances, promesses) dans la migration réversible `0007_m7_indexes`. `alembic check` ne détecte aucune divergence après application. | 21/12/2026 |
 | D042 | M7 : les journaux utilisent un format structuré et une middleware n'avertit que pour les requêtes dépassant `slow_request_ms` (1000 ms par défaut). Seuls méthode, chemin sans query string, statut et durée sont journalisés : jamais de corps, d'en-tête, de jeton ni de donnée personnelle. | 21/12/2026 |
 
+| D043 | Landing publique sur `/` (logo Sukufe, slogan « La gestion scolaire claire, du cahier au reçu. », footer professionnel) avec CTA e-mail `phipsipy@gmail.com` et WhatsApp `+228 91 03 87 27` (message prérempli). L'espace applicatif authentifié est déplacé sous `/tableau-de-bord`. | 21/12/2026 |
+| D044 | Inscription démo self-service : crée une école en essai de 30 jours, l'année scolaire `2026-2027` courante, le compte directeur (mot de passe choisi) et les comptes démo `accountant`/`secretary`/`teacher`/`parent` avec identifiants/mot de passe générés, affichés une seule fois après création (jamais sur la landing). | 21/12/2026 |
+| D045 | Fin d'essai : `trial_ends_at` sur `school`. Après expiration, les écritures API métier sont refusées (`TRIAL_EXPIRED`, 403) ; lecture/connexion restent possibles. Réactivation manuelle par super-admin (+30 jours). Conservation des données 30 jours après expiration puis suppression manuelle (exception RG6 à exécuter par procédure admin, non automatique). | 21/12/2026 |
+
 ## Points à confirmer avec l'utilisateur
 
 Ces sujets sont des écarts entre le cahier et le skill, ou des hypothèses du cahier. **Aucun choix n'est fait ici.**

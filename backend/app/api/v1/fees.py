@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.audit import log_audit
-from app.core.deps import current_school_id, get_db, require_roles
+from app.core.deps import current_school_id, get_db, require_roles, require_writable_school
 from app.core.errors import ApiError
 from app.core.pagination import Paginated, paginate
 from app.core.roles import Role
@@ -37,6 +37,7 @@ DbSession = Annotated[Session, Depends(get_db)]
 Manager = Annotated[User, Depends(require_roles(*STRUCTURE_MANAGERS))]
 Director = Annotated[User, Depends(require_roles(Role.DIRECTOR))]
 SchoolId = Annotated[UUID, Depends(current_school_id)]
+WritableSchool = Annotated[User, Depends(require_writable_school)]
 
 
 def _client_ip(request: Request) -> str:
@@ -59,6 +60,7 @@ def create_fee_type(
     db: DbSession,
     manager: Manager,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> FeeType:
     """Créer un type de frais propre à l'école du jeton."""
     fee_type = FeeType(school_id=school_id, **payload.model_dump())
@@ -133,6 +135,7 @@ def create_fee_schedule(
     db: DbSession,
     manager: Manager,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> FeeScheduleOut:
     """Créer un barème ; le total doit être la somme des tranches (D017)."""
     year = _scoped(db, AcademicYear, payload.academic_year_id, school_id, "YEAR_NOT_FOUND")
@@ -233,6 +236,7 @@ def generate_enrollment_fees(
     db: DbSession,
     manager: Manager,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> FeeGenerationReport:
     """Génération idempotente : un second appel ne crée aucun doublon."""
     enrollment = _scoped(db, Enrollment, enrollment_id, school_id, "ENROLLMENT_NOT_FOUND")
@@ -294,6 +298,7 @@ def create_discount(
     db: DbSession,
     director: Director,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> Discount:
     """Remise motivée, répartie sur les échéances impayées (D017/D019)."""
     enrollment = _scoped(db, Enrollment, enrollment_id, school_id, "ENROLLMENT_NOT_FOUND")

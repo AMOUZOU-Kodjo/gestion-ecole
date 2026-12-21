@@ -42,13 +42,13 @@ export function LoginPage() {
   })
 
   if (statut === 'loading') return <Spinner label="Chargement…" />
-  if (utilisateur) return <Navigate to={emplacement.state?.from || '/'} replace />
+  if (utilisateur) return <Navigate to={emplacement.state?.from || '/tableau-de-bord'} replace />
 
   const soumettre = async (donnees) => {
     try {
       await connecter(donnees.identifier, donnees.password)
       notify('success', 'Connexion réussie.')
-      navigate(emplacement.state?.from || '/', { replace: true })
+      navigate(emplacement.state?.from || '/tableau-de-bord', { replace: true })
     } catch (erreur) {
       notify('error', messageErreur(erreur, 'Connexion impossible.'))
     }

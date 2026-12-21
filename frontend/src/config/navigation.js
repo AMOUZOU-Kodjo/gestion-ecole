@@ -17,7 +17,7 @@ import {
  * ceux autorisés par les routes backend ; aucun droit n'est inventé ici.
  */
 export const NAVIGATION = [
-  { label: 'Tableau de bord', to: '/', icon: DashboardIcon, roles: ['director', 'accountant', 'secretary'] },
+  { label: 'Tableau de bord', to: '/tableau-de-bord', icon: DashboardIcon, roles: ['director', 'accountant', 'secretary'] },
   { label: 'Élèves', to: '/eleves', icon: StudentsIcon, roles: ['director', 'secretary'] },
   { label: 'Frais et barèmes', to: '/frais', icon: FeesIcon, roles: ['director', 'secretary'] },
   { label: 'Encaisser', to: '/encaisser', icon: CollectIcon, roles: ['director', 'accountant'] },

@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.audit import log_audit
-from app.core.deps import current_school_id, get_db, require_roles
+from app.core.deps import current_school_id, get_db, require_roles, require_writable_school
 from app.core.errors import ApiError
 from app.core.pagination import Paginated, paginate
 from app.core.roles import Role
@@ -21,6 +21,7 @@ router = APIRouter(prefix="/users", tags=["users"])
 DbSession = Annotated[Session, Depends(get_db)]
 Director = Annotated[User, Depends(require_roles(Role.DIRECTOR))]
 SchoolId = Annotated[UUID, Depends(current_school_id)]
+WritableSchool = Annotated[User, Depends(require_writable_school)]
 
 
 def _client_ip(request: Request) -> str:
@@ -47,6 +48,7 @@ def create_user(
     db: DbSession,
     director: Director,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> User:
     """Créer un utilisateur dans l'école du jeton."""
     if payload.role is Role.SUPER_ADMIN:
@@ -110,6 +112,7 @@ def update_user(
     db: DbSession,
     director: Director,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> User:
     """Modifier un utilisateur de l'école courante."""
     user = _scoped_user(db, user_id, school_id)
@@ -157,6 +160,7 @@ def deactivate_user(
     db: DbSession,
     director: Director,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> Response:
     """Désactiver un compte, sans suppression physique."""
     user = _scoped_user(db, user_id, school_id)

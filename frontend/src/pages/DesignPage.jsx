@@ -54,7 +54,7 @@ export function DesignPage() {
       <PageHeader
         title="Design system"
         subtitle="Toutes les briques réutilisables, vérifiées à 360 px et sur ordinateur."
-        actions={<Link to="/"><Button variant="secondary">Retour à l'application</Button></Link>}
+        actions={<Link to="/tableau-de-bord"><Button variant="secondary">Retour à l'application</Button></Link>}
       />
 
       <div className="flex flex-col gap-5">

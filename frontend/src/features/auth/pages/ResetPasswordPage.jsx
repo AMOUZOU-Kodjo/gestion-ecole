@@ -33,7 +33,7 @@ export function ResetPasswordPage() {
     defaultValues: { motDePasse: '', confirmation: '' },
   })
 
-  if (utilisateur) return <Navigate to="/" replace />
+  if (utilisateur) return <Navigate to="/tableau-de-bord" replace />
 
   const soumettre = async (donnees) => {
     try {

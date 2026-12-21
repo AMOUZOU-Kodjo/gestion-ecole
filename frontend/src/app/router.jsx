@@ -7,6 +7,8 @@ import { LoginPage } from '../features/auth/pages/LoginPage.jsx'
 import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage.jsx'
 import { AccessDeniedPage } from '../features/auth/pages/AccessDeniedPage.jsx'
 import { ProfilePage } from '../features/auth/pages/ProfilePage.jsx'
+import { LandingPage } from '../features/public/pages/LandingPage.jsx'
+import { DemoSignupPage } from '../features/public/pages/DemoSignupPage.jsx'
 import { StudentsPage } from '../features/students/pages/StudentsPage.jsx'
 import { StudentDetailPage } from '../features/students/pages/StudentDetailPage.jsx'
 import { FeesPage } from '../features/fees/pages/FeesPage.jsx'
@@ -23,13 +25,15 @@ export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/inscription-demo" element={<DemoSignupPage />} />
         <Route path="/connexion" element={<LoginPage />} />
         <Route path="/reinitialisation" element={<ResetPasswordPage />} />
         <Route path="/design" element={import.meta.env.DEV ? <DesignPage /> : <Navigate to="/" replace />} />
 
         <Route element={<ProtectedRoute />}>
           <Route element={<AppShell />}>
-            <Route index element={<RoleHome />} />
+            <Route path="tableau-de-bord" element={<RoleHome />} />
 
             <Route element={<ProtectedRoute roles={PERMISSIONS.manageStudents} />}>
               <Route path="eleves" element={<StudentsPage />} />

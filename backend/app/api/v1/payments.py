@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.audit import log_audit
-from app.core.deps import current_school_id, get_db, require_roles
+from app.core.deps import current_school_id, get_db, require_roles, require_writable_school
 from app.core.errors import ApiError
 from app.core.finance import CancellationStatus, CashClosingStatus, PaymentStatus
 from app.core.pagination import Paginated, paginate
@@ -54,6 +54,7 @@ DbSession = Annotated[Session, Depends(get_db)]
 Casher = Annotated[User, Depends(require_roles(Role.ACCOUNTANT, Role.DIRECTOR))]
 Director = Annotated[User, Depends(require_roles(Role.DIRECTOR))]
 SchoolId = Annotated[UUID, Depends(current_school_id)]
+WritableSchool = Annotated[User, Depends(require_writable_school)]
 
 
 def _client_ip(request: Request) -> str:
@@ -91,6 +92,7 @@ def create_payment_route(
     cashier: Casher,
     school_id: SchoolId,
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key")],
+    _writable: WritableSchool,
 ) -> PaymentOut:
     """Encaisser dans une transaction : imputation, reçu et journalisation."""
     if len(idempotency_key) > 120:
@@ -218,6 +220,7 @@ def request_cancellation(
     db: DbSession,
     cashier: Casher,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> CancellationRequest:
     """Le caissier demande ; le directeur décidera séparément (RG9)."""
     payment = _scoped(db, Payment, payment_id, school_id, "PAYMENT_NOT_FOUND")
@@ -330,6 +333,7 @@ def approve_cancellation_route(
     db: DbSession,
     director: Director,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> CancellationRequest:
     """Annuler le paiement et recalculer les soldes dans la même transaction."""
     return _decide_cancellation(demande_id, payload, request, db, director, school_id, True)
@@ -347,6 +351,7 @@ def reject_cancellation_route(
     db: DbSession,
     director: Director,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> CancellationRequest:
     """Refuser la demande sans modifier le paiement."""
     return _decide_cancellation(demande_id, payload, request, db, director, school_id, False)
@@ -500,6 +505,7 @@ def create_cash_closing(
     db: DbSession,
     cashier: Casher,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> CashClosing:
     """Calculer les écarts par moyen de paiement ; validation du directeur ensuite."""
     counted = {
@@ -575,6 +581,7 @@ def approve_cash_closing(
     db: DbSession,
     director: Director,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> CashClosing:
     """Une clôture validée verrouille la journée."""
     closing = _scoped(db, CashClosing, closing_id, school_id, "CASH_CLOSING_NOT_FOUND")

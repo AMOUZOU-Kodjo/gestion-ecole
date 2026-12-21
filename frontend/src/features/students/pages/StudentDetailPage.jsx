@@ -88,7 +88,7 @@ export function StudentDetailPage() {
         title={`${donneesEleve.last_name} ${donneesEleve.first_name}`}
         subtitle={`Matricule ${donneesEleve.matricule}`}
         backTo="← Retour aux élèves"
-        onBack={() => navigate('/students')}
+        onBack={() => navigate('/eleves')}
         actions={
           peutGerer ? (
             <Button variant="secondary" icon={EditIcon} onClick={edition.ouvrir}>

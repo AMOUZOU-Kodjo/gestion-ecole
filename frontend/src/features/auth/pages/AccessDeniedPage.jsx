@@ -15,7 +15,7 @@ export function AccessDeniedPage() {
             Cette section est réservée à certains rôles. Vous pouvez revenir à votre espace ou consulter votre profil.
           </p>
           <div className="flex flex-wrap justify-center gap-2">
-            <Link to="/">
+            <Link to="/tableau-de-bord">
               <Button>Mon espace</Button>
             </Link>
             <Link to="/profil">

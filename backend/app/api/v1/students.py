@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.audit import log_audit
-from app.core.deps import current_school_id, get_db, require_roles
+from app.core.deps import current_school_id, get_db, require_roles, require_writable_school
 from app.core.errors import ApiError
 from app.core.matricule import allocate_matricule, allocate_matricules, preview_matricules
 from app.core.pagination import Paginated, paginate
@@ -40,6 +40,7 @@ router = APIRouter(tags=["students"])
 DbSession = Annotated[Session, Depends(get_db)]
 Manager = Annotated[User, Depends(require_roles(*STRUCTURE_MANAGERS))]
 SchoolId = Annotated[UUID, Depends(current_school_id)]
+WritableSchool = Annotated[User, Depends(require_writable_school)]
 
 CSV_COLUMNS = ("last_name", "first_name", "birth_date", "sex", "classroom", "status")
 CSV_DELIMITER = ";"
@@ -180,6 +181,7 @@ def create_student(
     db: DbSession,
     manager: Manager,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> Student:
     """Créer l'élève, son matricule et son inscription dans une transaction."""
     year = _scoped(db, AcademicYear, payload.academic_year_id, school_id, "YEAR_NOT_FOUND")
@@ -428,6 +430,7 @@ def create_student_enrollment(
     db: DbSession,
     manager: Manager,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> Enrollment:
     """Créer une inscription depuis la fiche de l'élève."""
     return create_enrollment(
@@ -435,6 +438,7 @@ def create_student_enrollment(
         db=db,
         manager=manager,
         school_id=school_id,
+        _writable=_writable,
     )
 
 
@@ -452,6 +456,7 @@ def update_student(
     db: DbSession,
     manager: Manager,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> Student:
     """Modifier l'élève ; le matricule reste immuable."""
     student = _scoped(db, Student, student_id, school_id, "STUDENT_NOT_FOUND")
@@ -487,7 +492,11 @@ def update_student(
     summary="Inscrire un élève",
 )
 def create_enrollment(
-    payload: EnrollmentCreate, db: DbSession, manager: Manager, school_id: SchoolId
+    payload: EnrollmentCreate,
+    db: DbSession,
+    manager: Manager,
+    school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> Enrollment:
     """Créer l'inscription unique d'un élève pour une année."""
     student = _scoped(db, Student, payload.student_id, school_id, "STUDENT_NOT_FOUND")
@@ -552,6 +561,7 @@ def update_enrollment(
     db: DbSession,
     manager: Manager,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> Enrollment:
     """Changer de classe ou de statut d'inscription."""
     enrollment = _scoped(db, Enrollment, enrollment_id, school_id, "ENROLLMENT_NOT_FOUND")

@@ -1,8 +1,9 @@
 """Établissement (locataire de la plateforme)."""
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import String, Uuid
+from sqlalchemy import DateTime, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -20,3 +21,4 @@ class School(Base, TimestampMixin):
     address: Mapped[str | None] = mapped_column(String(500), nullable=True)
     phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
     receipt_header: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    trial_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

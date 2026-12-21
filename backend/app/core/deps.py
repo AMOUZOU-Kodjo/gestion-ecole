@@ -1,6 +1,7 @@
 """Dépendances d'authentification et de contrôle d'accès."""
 
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -12,6 +13,7 @@ from app.core.errors import ApiError
 from app.core.roles import Role
 from app.core.security import decode_token
 from app.db.session import get_db
+from app.models.school import School
 from app.models.user import User
 
 __all__ = ["current_school_id", "get_current_user", "get_db", "require_roles"]
@@ -53,6 +55,24 @@ def current_school_id(user: User = Depends(get_current_user)) -> UUID:
     if user.school_id is None:
         raise ApiError(403, "NO_SCHOOL", "Ce compte n'appartient à aucune école")
     return user.school_id
+
+
+def require_writable_school(
+    user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> User:
+    """Refuser les écritures quand l'essai de l'école est expiré (lecture seule)."""
+    if user.school_id is None:
+        return user
+    school = db.get(School, user.school_id)
+    if school is None:
+        raise ApiError(404, "SCHOOL_NOT_FOUND", "École introuvable")
+    if school.trial_ends_at is not None and school.trial_ends_at <= datetime.now(UTC):
+        raise ApiError(
+            403,
+            "TRIAL_EXPIRED",
+            "La période d'essai est terminée. Le compte est en lecture seule.",
+        )
+    return user
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]

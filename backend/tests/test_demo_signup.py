@@ -1,0 +1,118 @@
+"""Inscription démo publique et mode lecture seule à expiration."""
+
+from datetime import UTC, datetime, timedelta
+
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.roles import Role
+from app.core.security import create_access_token, hash_password
+from app.models.academic import AcademicYear
+from app.models.school import School
+from app.models.user import User
+
+
+def _payload() -> dict:
+    return {
+        "school_name": "Ecole Test Demo",
+        "school_address": "Lome",
+        "school_phone": "+22890001122",
+        "director_name": "Directrice Demo",
+        "director_email": "directrice.demo@example.tg",
+        "director_phone": "+22890001123",
+        "password": "DemoPass123!",
+    }
+
+
+def test_demo_signup_cree_ecole_annee_et_comptes(client: TestClient, db_session: Session) -> None:
+    response = client.post("/api/v1/public/demo-signup", json=_payload())
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["school"]["name"] == "Ecole Test Demo"
+    assert body["school"]["trial_ends_at"] is not None
+    assert body["director_identifier"] == "directrice.demo@example.tg"
+    roles = {compte["role"] for compte in body["demo_accounts"]}
+    assert roles == {"director", "accountant", "secretary", "teacher", "parent"}
+    passwords = [compte["password"] for compte in body["demo_accounts"]]
+    assert len(passwords) == 5
+    assert all(passwords)
+
+    school = db_session.scalar(select(School).where(School.name == "Ecole Test Demo"))
+    assert school is not None
+    assert school.trial_ends_at is not None
+    assert school.trial_ends_at > datetime.now(UTC)
+    year = db_session.scalar(select(AcademicYear).where(AcademicYear.school_id == school.id))
+    assert year is not None
+    assert year.label == "2026-2027"
+    assert year.is_current is True
+    users = list(db_session.scalars(select(User).where(User.school_id == school.id)))
+    assert len(users) == 5
+
+
+def test_demo_signup_refuse_un_email_deja_utilise(client: TestClient, db_session: Session) -> None:
+    db_session.add(
+        User(
+            full_name="Existe",
+            email="directrice.demo@example.tg",
+            password_hash=hash_password("DemoPass123!"),
+            role=Role.SUPER_ADMIN,
+        )
+    )
+    db_session.commit()
+
+    response = client.post("/api/v1/public/demo-signup", json=_payload())
+
+    assert response.status_code == 409
+
+
+def test_essai_expire_passe_en_lecture_seule(client: TestClient, db_session: Session) -> None:
+    school = School(name="Expiree", trial_ends_at=datetime.now(UTC) - timedelta(days=1))
+    db_session.add(school)
+    db_session.flush()
+    director = User(
+        school_id=school.id,
+        full_name="Dir",
+        email="dir.expiree@example.tg",
+        password_hash=hash_password("DemoPass123!"),
+        role=Role.DIRECTOR,
+    )
+    db_session.add(director)
+    db_session.commit()
+
+    token = create_access_token(director)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    lecture = client.get("/api/v1/school", headers=headers)
+    ecriture = client.patch("/api/v1/school", headers=headers, json={"name": "Nouveau nom"})
+
+    assert lecture.status_code == 200
+    assert ecriture.status_code == 403
+    assert ecriture.json()["error"]["code"] == "TRIAL_EXPIRED"
+
+
+def test_super_admin_peut_prolonger_l_essai(client: TestClient, db_session: Session) -> None:
+    school = School(name="A prolonger", trial_ends_at=datetime.now(UTC) - timedelta(days=1))
+    db_session.add(school)
+    db_session.flush()
+    admin = User(
+        full_name="Admin",
+        email="admin.extend@example.tg",
+        password_hash=hash_password("DemoPass123!"),
+        role=Role.SUPER_ADMIN,
+    )
+    db_session.add(admin)
+    db_session.commit()
+
+    token = create_access_token(admin)
+    response = client.post(
+        f"/api/v1/schools/{school.id}/trial/extend",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["trial_ends_at"] is not None
+    fin = datetime.fromisoformat(body["trial_ends_at"])
+    assert fin > datetime.now(UTC) + timedelta(days=29)

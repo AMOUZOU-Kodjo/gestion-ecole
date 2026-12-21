@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.audit import log_audit
-from app.core.deps import current_school_id, get_db, require_roles
+from app.core.deps import current_school_id, get_db, require_roles, require_writable_school
 from app.core.errors import ApiError
 from app.core.pagination import Paginated, paginate
 from app.core.scoping import get_scoped
@@ -33,6 +33,7 @@ router = APIRouter(tags=["structure"])
 DbSession = Annotated[Session, Depends(get_db)]
 Manager = Annotated[User, Depends(require_roles(*STRUCTURE_MANAGERS))]
 SchoolId = Annotated[UUID, Depends(current_school_id)]
+WritableSchool = Annotated[User, Depends(require_writable_school)]
 
 
 def _client_ip(request: Request) -> str:
@@ -56,6 +57,7 @@ def create_academic_year(
     db: DbSession,
     manager: Manager,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> AcademicYear:
     """Créer une année scolaire dans l'école du jeton."""
     year = AcademicYear(school_id=school_id, **payload.model_dump())
@@ -121,6 +123,7 @@ def update_academic_year(
     db: DbSession,
     manager: Manager,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> AcademicYear:
     """Modifier le libellé, les dates ou le caractère courant."""
     year = _scoped(db, AcademicYear, year_id, school_id, "YEAR_NOT_FOUND")
@@ -166,6 +169,7 @@ def close_academic_year(
     db: DbSession,
     manager: Manager,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> AcademicYear:
     """Fermer l'année logiquement, sans supprimer ses données."""
     year = _scoped(db, AcademicYear, year_id, school_id, "YEAR_NOT_FOUND")
@@ -241,7 +245,11 @@ def list_terms(
     summary="Créer un niveau",
 )
 def create_level(
-    payload: LevelCreate, db: DbSession, manager: Manager, school_id: SchoolId
+    payload: LevelCreate,
+    db: DbSession,
+    manager: Manager,
+    school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> Level:
     """Créer un niveau dans l'école."""
     level = Level(school_id=school_id, **payload.model_dump())
@@ -286,7 +294,11 @@ def list_levels(
     summary="Créer une classe",
 )
 def create_classroom(
-    payload: ClassroomCreate, db: DbSession, manager: Manager, school_id: SchoolId
+    payload: ClassroomCreate,
+    db: DbSession,
+    manager: Manager,
+    school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> Classroom:
     """Créer une classe rattachée à une année et à un niveau."""
     _scoped(db, AcademicYear, payload.academic_year_id, school_id, "YEAR_NOT_FOUND")

@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.audit import log_audit
-from app.core.deps import current_school_id, get_db, require_roles
+from app.core.deps import current_school_id, get_db, require_roles, require_writable_school
 from app.core.errors import ApiError
 from app.core.pagination import Paginated, paginate
 from app.core.scoping import get_scoped
@@ -29,6 +29,7 @@ router = APIRouter(tags=["guardians"])
 DbSession = Annotated[Session, Depends(get_db)]
 Manager = Annotated[User, Depends(require_roles(*STRUCTURE_MANAGERS))]
 SchoolId = Annotated[UUID, Depends(current_school_id)]
+WritableSchool = Annotated[User, Depends(require_writable_school)]
 
 
 def _scoped(db: Session, model: type[Any], entity_id: UUID, school_id: UUID, code: str) -> Any:
@@ -43,7 +44,12 @@ def _scoped(db: Session, model: type[Any], entity_id: UUID, school_id: UUID, cod
     summary="Créer un parent",
 )
 def create_guardian(
-    payload: GuardianCreate, request: Request, db: DbSession, manager: Manager, school_id: SchoolId
+    payload: GuardianCreate,
+    request: Request,
+    db: DbSession,
+    manager: Manager,
+    school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> Guardian:
     """Créer un parent dans l'école du jeton."""
     guardian = Guardian(school_id=school_id, **payload.model_dump())
@@ -98,6 +104,7 @@ def update_guardian(
     db: DbSession,
     manager: Manager,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> Guardian:
     """Modifier un parent de l'école."""
     guardian = _scoped(db, Guardian, guardian_id, school_id, "GUARDIAN_NOT_FOUND")
@@ -137,6 +144,7 @@ def link_guardian(
     db: DbSession,
     manager: Manager,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> StudentGuardian:
     """Lier un parent à un élève ; un parent peut servir plusieurs élèves."""
     student = _scoped(db, Student, student_id, school_id, "STUDENT_NOT_FOUND")
@@ -211,6 +219,7 @@ def unlink_guardian(
     db: DbSession,
     manager: Manager,
     school_id: SchoolId,
+    _writable: WritableSchool,
 ) -> None:
     """Supprimer uniquement le lien, jamais le parent ni l'élève."""
     student = _scoped(db, Student, student_id, school_id, "STUDENT_NOT_FOUND")
