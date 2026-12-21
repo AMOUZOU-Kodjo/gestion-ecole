@@ -22,10 +22,10 @@ services:
       - key: RECEIPT_HMAC_SECRET
         generateValue: true
       - key: CORS_ORIGINS
-        value: http://localhost:5173
+        value: https://sukufe.pages.dev,http://localhost:5173
       - key: PUBLIC_API_URL
         value: https://gestion-ecole-api-d993.onrender.com
       - key: FRONTEND_URL
-        value: http://localhost:5173
+        value: https://sukufe.pages.dev
       - key: EMAIL_BACKEND
         value: brevo

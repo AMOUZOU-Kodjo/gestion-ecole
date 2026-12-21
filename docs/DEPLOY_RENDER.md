@@ -10,7 +10,7 @@ Le blueprint `render.yaml` ne contient que des valeurs non secrètes ou génér�
 Plan `free` pour les essais : mise en veille après inactivité, premier réveil d'environ une minute.
 Le cahier demande une instance payante pour un pilote avec un vrai caissier.
 
-## État actuel (20/12/2026 — M5)
+## État actuel (20/12/2026 — M5/M6)
 
 Service déployé et migrations appliquées jusqu'à `head` (`0006_followup_dashboard`). La migration
 a été validée en `upgrade`/`check`/`downgrade`/`upgrade` sur PostgreSQL local. Un test de bout
@@ -29,6 +29,12 @@ après envoi (409), promesse enregistrée puis clôturée avec modification refu
 élève et exports en CSV/XLSX/PDF, `school_id` forgé refusé (422) et enseignant refusé (403). Des comptes
 de démonstration (`admin-render@exemple.tg`, `directeur-render@exemple.tg`, `x@exemple.tg`) existent
 dans la base Neon pour ces essais ; le jeu de données de test reste dans l'école « École Test Render ».
+
+Frontend (M6) déployé sur Cloudflare Pages : `https://sukufe.pages.dev` (projet `sukufe`, branche `master`,
+répertoire `frontend`, build `npm run build`, sortie `dist`, variable `VITE_API_URL=https://gestion-ecole-api-d993.onrender.com`).
+Côté Render, `CORS_ORIGINS` doit inclure `https://sukufe.pages.dev` et `FRONTEND_URL` doit pointer vers cette URL
+(pour les liens de réinitialisation et les cookies/CORS). Mettre à jour ces variables dans le dashboard Render
+puis redéployer/redémarrer l'API après chaque changement d'URL frontend.
 
 ## 2. Créer le service
 
