@@ -58,18 +58,20 @@ export function Sidebar({ ouvert, reduit, entrees, onClose, onToggleReduit, gran
           reduit && grandEcran ? 'lg:w-20' : 'lg:w-64'
         } w-64 ${ouvert ? 'translate-x-0' : '-translate-x-full'} ${grandEcran ? 'lg:translate-x-0' : ''}`}
       >
-        <div className="flex min-h-16 items-center justify-between gap-2 border-b border-border px-3">
-          {!reduit || !grandEcran ? (
-            <div className="flex min-w-0 items-center gap-2">
-              <img src="/logo.png" alt="Sukufe" className="h-10 w-auto max-w-[120px] shrink-0 object-contain" />
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-primary">Sukufe</p>
-                <p className="truncate text-xs text-text-muted">Espace de travail</p>
-              </div>
-            </div>
-          ) : (
-            <img src="/logo.png" alt="Sukufe" className="mx-auto h-9 w-auto max-w-[44px] object-contain" />
-          )}
+        <div
+          className={`flex border-b border-border px-4 ${
+            reduit && grandEcran
+              ? 'min-h-[72px] flex-col items-center justify-center gap-2 py-3'
+              : 'min-h-[72px] items-center justify-between gap-3 py-3'
+          }`}
+        >
+          <div className={`flex min-w-0 items-center ${reduit && grandEcran ? 'justify-center' : 'flex-1'}`}>
+            <img
+              src="/logo.png"
+              alt="Sukufe"
+              className={`w-auto object-contain ${reduit && grandEcran ? 'h-10 max-w-[48px]' : 'h-12 max-w-[160px]'}`}
+            />
+          </div>
           {grandEcran ? (
             <IconButton
               label={reduit ? 'Ouvrir le menu' : 'Réduire le menu'}
