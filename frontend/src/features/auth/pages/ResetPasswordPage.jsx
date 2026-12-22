@@ -6,6 +6,7 @@ import { useAuth } from '../../../app/auth-context.js'
 import { useToast } from '../../../app/toast-context.js'
 import { messageErreur } from '../../../lib/api/erreur.js'
 import { reinitialiserMotDePasse } from '../api.js'
+import { SiteFooter } from '../../../components/layout/SiteFooter.jsx'
 import { Button } from '../../../components/ui/Button.jsx'
 import { Card } from '../../../components/ui/Card.jsx'
 import { ErrorState } from '../../../components/ui/ErrorState.jsx'
@@ -46,45 +47,48 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-bg p-4">
-      <div className="w-full max-w-md">
-        {jeton ? (
-          <Card>
-            <form onSubmit={formulaire.handleSubmit(soumettre)} className="flex flex-col gap-4" noValidate>
-              <div>
-                <h1 className="text-xl font-bold text-text">Nouveau mot de passe</h1>
-                <p className="mt-1 text-sm text-text-muted">Choisissez un mot de passe d’au moins 8 caractères.</p>
-              </div>
-              <FormField label="Nouveau mot de passe" htmlFor="nouveau-mot-de-passe" error={formulaire.formState.errors.motDePasse?.message}>
-                <Input
-                  id="nouveau-mot-de-passe"
-                  type="password"
-                  autoComplete="new-password"
-                  invalid={Boolean(formulaire.formState.errors.motDePasse)}
-                  {...formulaire.register('motDePasse')}
-                />
-              </FormField>
-              <FormField label="Confirmation" htmlFor="confirmation-mot-de-passe" error={formulaire.formState.errors.confirmation?.message}>
-                <Input
-                  id="confirmation-mot-de-passe"
-                  type="password"
-                  autoComplete="new-password"
-                  invalid={Boolean(formulaire.formState.errors.confirmation)}
-                  {...formulaire.register('confirmation')}
-                />
-              </FormField>
-              <Button type="submit" loading={formulaire.formState.isSubmitting} className="w-full">
-                Enregistrer
-              </Button>
-            </form>
-          </Card>
-        ) : (
-          <ErrorState
-            title="Lien de réinitialisation incomplet"
-            message="Le jeton de réinitialisation est absent. Demandez un nouveau lien depuis la connexion."
-          />
-        )}
-      </div>
-    </main>
+    <div className="flex min-h-screen flex-col bg-bg">
+      <main className="flex flex-1 items-center justify-center p-4">
+        <div className="w-full max-w-md">
+          {jeton ? (
+            <Card>
+              <form onSubmit={formulaire.handleSubmit(soumettre)} className="flex flex-col gap-4" noValidate>
+                <div>
+                  <h1 className="text-xl font-bold text-text">Nouveau mot de passe</h1>
+                  <p className="mt-1 text-sm text-text-muted">Choisissez un mot de passe d’au moins 8 caractères.</p>
+                </div>
+                <FormField label="Nouveau mot de passe" htmlFor="nouveau-mot-de-passe" error={formulaire.formState.errors.motDePasse?.message}>
+                  <Input
+                    id="nouveau-mot-de-passe"
+                    type="password"
+                    autoComplete="new-password"
+                    invalid={Boolean(formulaire.formState.errors.motDePasse)}
+                    {...formulaire.register('motDePasse')}
+                  />
+                </FormField>
+                <FormField label="Confirmation" htmlFor="confirmation-mot-de-passe" error={formulaire.formState.errors.confirmation?.message}>
+                  <Input
+                    id="confirmation-mot-de-passe"
+                    type="password"
+                    autoComplete="new-password"
+                    invalid={Boolean(formulaire.formState.errors.confirmation)}
+                    {...formulaire.register('confirmation')}
+                  />
+                </FormField>
+                <Button type="submit" loading={formulaire.formState.isSubmitting} className="w-full">
+                  Enregistrer
+                </Button>
+              </form>
+            </Card>
+          ) : (
+            <ErrorState
+              title="Lien de réinitialisation incomplet"
+              message="Le jeton de réinitialisation est absent. Demandez un nouveau lien depuis la connexion."
+            />
+          )}
+        </div>
+      </main>
+      <SiteFooter />
+    </div>
   )
 }

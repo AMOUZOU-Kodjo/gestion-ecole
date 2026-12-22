@@ -8,6 +8,7 @@ import { Copy, Mail, MessageCircle } from 'lucide-react'
 import { api } from '../../../lib/api/client.js'
 import { messageErreur } from '../../../lib/api/erreur.js'
 import { useToast } from '../../../app/toast-context.js'
+import { SiteFooter } from '../../../components/layout/SiteFooter.jsx'
 import { Button } from '../../../components/ui/Button.jsx'
 import { Card } from '../../../components/ui/Card.jsx'
 import { FormField } from '../../../components/ui/FormField.jsx'
@@ -177,15 +178,7 @@ export function DemoSignupPage() {
         </div>
       </main>
 
-      <footer className="border-t border-border bg-surface">
-        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 px-4 py-6 text-sm text-text-muted sm:flex-row sm:px-6">
-          <div className="flex items-center gap-3">
-            <img src="/logo.png" alt="Sukufe" className="h-10 w-auto max-w-[140px] object-contain" />
-            <span>La gestion scolaire claire, du cahier au reçu.</span>
-          </div>
-          <p>© {new Date().getFullYear()} Sukufe</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

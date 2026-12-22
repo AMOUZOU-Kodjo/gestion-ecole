@@ -2,6 +2,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowRight, BadgeCheck, Clock3, Mail, MessageCircle, ShieldCheck, Wallet } from 'lucide-react'
 import { useAuth } from '../../../app/auth-context.js'
+import { SiteFooter } from '../../../components/layout/SiteFooter.jsx'
 import { Button } from '../../../components/ui/Button.jsx'
 import { Card } from '../../../components/ui/Card.jsx'
 
@@ -207,46 +208,7 @@ export function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-border bg-surface">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-3">
-          <div>
-            <img src="/logo.png" alt="Sukufe" className="h-14 w-auto max-w-[180px] object-contain" />
-            <p className="mt-3 max-w-xs text-sm text-text-muted">
-              La gestion scolaire claire, du cahier au reçu.
-            </p>
-          </div>
-          <div>
-            <p className="text-sm font-bold text-text">Contact</p>
-            <ul className="mt-3 space-y-2 text-sm text-text-muted">
-              <li>
-                <a className="underline transition-colors hover:text-primary" href={MAILTO_URL}>
-                  {EMAIL}
-                </a>
-              </li>
-              <li>
-                <a
-                  className="underline transition-colors hover:text-primary"
-                  href={WHATSAPP_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  WhatsApp : +228 91 03 87 27
-                </a>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <p className="text-sm font-bold text-text">Accès</p>
-            <ul className="mt-3 space-y-2 text-sm text-text-muted">
-              <li><Link className="underline transition-colors hover:text-primary" to="/connexion">Connexion</Link></li>
-              <li><Link className="underline transition-colors hover:text-primary" to="/inscription-demo">Créer un espace démo</Link></li>
-            </ul>
-          </div>
-        </div>
-        <div className="border-t border-border px-4 py-4 text-center text-xs text-text-muted sm:px-6">
-          © {new Date().getFullYear()} Sukufe. Tous droits réservés.
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

@@ -8,6 +8,7 @@ import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage.jsx'
 import { AccessDeniedPage } from '../features/auth/pages/AccessDeniedPage.jsx'
 import { ProfilePage } from '../features/auth/pages/ProfilePage.jsx'
 import { LandingPage } from '../features/public/pages/LandingPage.jsx'
+import { LegalPage } from '../features/legal/pages/LegalPage.jsx'
 import { DemoSignupPage } from '../features/public/pages/DemoSignupPage.jsx'
 import { DemoInstantPage } from '../features/public/pages/DemoInstantPage.jsx'
 import { StudentsPage } from '../features/students/pages/StudentsPage.jsx'
@@ -34,6 +35,10 @@ export function AppRouter() {
         <Route path="/inscription-demo" element={<DemoSignupPage />} />
         <Route path="/connexion" element={<LoginPage />} />
         <Route path="/reinitialisation" element={<ResetPasswordPage />} />
+        <Route path="/mentions-legales" element={<LegalPage page="mentions-legales" />} />
+        <Route path="/confidentialite" element={<LegalPage page="confidentialite" />} />
+        <Route path="/cgu" element={<LegalPage page="cgu" />} />
+        <Route path="/cookies" element={<LegalPage page="cookies" />} />
         <Route path="/design" element={import.meta.env.DEV ? <DesignPage /> : <Navigate to="/" replace />} />
 
         <Route element={<ProtectedRoute />}>
