@@ -146,16 +146,58 @@ def test_demo_instant_cree_et_connecte(client: TestClient, db_session: Session) 
     assert school.trial_ends_at is not None
 
     # La démo doit être pré-remplie (tableaux de bord fonctionnels).
+    from app.models.academic import Term
+    from app.models.cash import CashEntry
     from app.models.fees import StudentFee
+    from app.models.followup import PaymentPromise, ReminderTemplate
+    from app.models.grades import Attendance, Grade, Subject
+    from app.models.messages import Message
     from app.models.payments import Payment
     from app.models.student import Student
+    from app.models.teacher import TeacherPayment, TeacherProfile, TimetableEntry
 
     students = list(db_session.scalars(select(Student).where(Student.school_id == school.id)))
     fees = list(db_session.scalars(select(StudentFee).where(StudentFee.school_id == school.id)))
     payments = list(db_session.scalars(select(Payment).where(Payment.school_id == school.id)))
+    terms = list(db_session.scalars(select(Term).where(Term.school_id == school.id)))
+    subjects = list(db_session.scalars(select(Subject).where(Subject.school_id == school.id)))
+    grades = list(db_session.scalars(select(Grade).where(Grade.school_id == school.id)))
+    attendances = list(
+        db_session.scalars(select(Attendance).where(Attendance.school_id == school.id))
+    )
+    cash_entries = list(
+        db_session.scalars(select(CashEntry).where(CashEntry.school_id == school.id))
+    )
+    promises = list(
+        db_session.scalars(select(PaymentPromise).where(PaymentPromise.school_id == school.id))
+    )
+    templates = list(
+        db_session.scalars(select(ReminderTemplate).where(ReminderTemplate.school_id == school.id))
+    )
+    messages = list(db_session.scalars(select(Message).where(Message.school_id == school.id)))
+    profiles = list(
+        db_session.scalars(select(TeacherProfile).where(TeacherProfile.school_id == school.id))
+    )
+    teacher_payments = list(
+        db_session.scalars(select(TeacherPayment).where(TeacherPayment.school_id == school.id))
+    )
+    timetable = list(
+        db_session.scalars(select(TimetableEntry).where(TimetableEntry.school_id == school.id))
+    )
     assert len(students) >= 20
     assert len(fees) > 0
     assert len(payments) > 0
+    assert len(terms) == 3
+    assert len(subjects) >= 30
+    assert len(grades) >= 100
+    assert len(attendances) >= 5
+    assert len(cash_entries) >= 3
+    assert len(promises) >= 1
+    assert len(templates) >= 1
+    assert len(messages) >= 1
+    assert len(profiles) == 1
+    assert len(teacher_payments) >= 1
+    assert len(timetable) >= 3
 
 
 def test_demo_instant_supporte_tous_les_roles(client: TestClient, db_session: Session) -> None:

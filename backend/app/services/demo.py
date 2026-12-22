@@ -5,19 +5,26 @@ from __future__ import annotations
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
-from app.core.finance import PaymentMethod
+from app.core.finance import CashDirection, PaymentMethod
+from app.core.followup import PromiseStatus
 from app.core.roles import Role
 from app.core.security import hash_password
-from app.models.academic import AcademicYear, Classroom, Level
+from app.models.academic import AcademicYear, Classroom, Level, Term
+from app.models.cash import CashEntry
 from app.models.fees import FeeSchedule, FeeScheduleLine, FeeType
+from app.models.followup import PaymentPromise, ReminderTemplate
+from app.models.grades import Attendance, AttendanceStatus, Grade, Subject
 from app.models.guardian import Guardian, StudentGuardian
+from app.models.messages import Message, MessageChannel, MessageStatus
 from app.models.school import School
 from app.models.student import Enrollment, MatriculeCounter, Student
+from app.models.teacher import TeacherPayment, TeacherProfile, TimetableEntry
 from app.models.user import User
 from app.schemas.payments import PaymentCreate
 from app.services.accounts import ensure_student_account
@@ -376,6 +383,229 @@ def _seed_demo_data(db: Session, school: School, year: AcademicYear, director: U
     # Compte élève démo (identifiant = matricule, mot de passe = NOM + matricule).
     if students:
         ensure_student_account(db, students[0])
+        db.flush()
+
+    # Périodes (bulletins)
+    term_specs = [
+        ("Trimestre 1", date(2026, 9, 15), date(2026, 12, 20)),
+        ("Trimestre 2", date(2027, 1, 5), date(2027, 3, 20)),
+        ("Trimestre 3", date(2027, 4, 1), date(2027, 6, 30)),
+    ]
+    terms = [
+        Term(
+            school_id=school.id,
+            academic_year_id=year.id,
+            name=name,
+            start_date=start,
+            end_date=end,
+        )
+        for name, start, end in term_specs
+    ]
+    db.add_all(terms)
+    db.flush()
+
+    # Matières (par niveau)
+    subject_names = [
+        ("Français", 4),
+        ("Mathématiques", 4),
+        ("Sciences", 2),
+        ("Histoire-Géo", 2),
+        ("Anglais", 2),
+    ]
+    subjects_by_level: dict = {}
+    for level in levels:
+        subjects_by_level[level.id] = []
+        for name, coef in subject_names:
+            subj = Subject(
+                school_id=school.id,
+                academic_year_id=year.id,
+                level_id=level.id,
+                name=name,
+                coefficient=coef,
+            )
+            db.add(subj)
+            subjects_by_level[level.id].append(subj)
+    db.flush()
+
+    # Notes réalistes pour le trimestre 1 (tous les élèves, pour rendre les bulletins utiles)
+    term1 = terms[0]
+    base_values = [14.5, 12.0, 13.5, 11.0, 15.0]
+    for idx, (student, _enrollment) in enumerate(zip(students, enrollments, strict=False)):
+        classroom = classrooms[idx % len(classrooms)]
+        level_subjects = subjects_by_level.get(classroom.level_id, [])
+        for j, subj in enumerate(level_subjects):
+            base = Decimal(str(base_values[j % len(base_values)]))
+            # variation légère par élève
+            variation = Decimal(str(((idx * 7 + j * 3) % 9) - 4)) / Decimal("2")  # -2.0 .. 2.0
+            value = min(Decimal("19.50"), max(Decimal("6.00"), base + variation))
+            value = (value * 2).quantize(Decimal("1")) / Decimal("2")  # pas de 0.5
+            appreciation = None
+            if value >= Decimal("16"):
+                appreciation = "Très bon travail."
+            elif value >= Decimal("12"):
+                appreciation = "Bon ensemble."
+            elif value >= Decimal("10"):
+                appreciation = "Peut mieux faire."
+            else:
+                appreciation = "Des efforts nécessaires."
+            db.add(
+                Grade(
+                    school_id=school.id,
+                    academic_year_id=year.id,
+                    term_id=term1.id,
+                    student_id=student.id,
+                    subject_id=subj.id,
+                    value=value,
+                    appreciation=appreciation,
+                    recorded_by=director.id,
+                )
+            )
+    db.flush()
+
+    # Présences (quelques absences/retards récents)
+    presence_days = [date(2026, 10, 7), date(2026, 10, 8), date(2026, 10, 9)]
+    presence_specs = [
+        (0, presence_days[0], AttendanceStatus.ABSENT, "Fièvre"),
+        (1, presence_days[1], AttendanceStatus.LATE, "Retard transport"),
+        (2, presence_days[2], AttendanceStatus.JUSTIFIED, "Rendez-vous médical"),
+        (5, presence_days[0], AttendanceStatus.ABSENT, None),
+        (8, presence_days[1], AttendanceStatus.LATE, "Pluie"),
+        (12, presence_days[2], AttendanceStatus.ABSENT, "Voyage familial"),
+    ]
+    for idx, day, status, note in presence_specs:
+        enrollment = enrollments[idx]
+        db.add(
+            Attendance(
+                school_id=school.id,
+                academic_year_id=year.id,
+                classroom_id=enrollment.classroom_id,
+                student_id=enrollment.student_id,
+                date=day,
+                status=status,
+                note=note,
+                recorded_by=director.id,
+            )
+        )
+    db.flush()
+
+    # Caisse (charges/recettes hors scolarité)
+    cash_specs = [
+        (
+            CashDirection.OUT,
+            15000,
+            "Fournitures",
+            "Achat craies et cahiers",
+            now - timedelta(days=18),
+        ),
+        (CashDirection.OUT, 8000, "Entretien", "Nettoyage cour", now - timedelta(days=12)),
+        (CashDirection.IN, 25000, "Cantine", "Recette cantine semaine 1", now - timedelta(days=9)),
+        (CashDirection.OUT, 12000, "Électricité", "Facture CEET", now - timedelta(days=4)),
+    ]
+    for direction, amount, category, reason, happened_at in cash_specs:
+        db.add(
+            CashEntry(
+                school_id=school.id,
+                direction=direction,
+                amount=amount,
+                category=category,
+                reason=reason,
+                happened_at=happened_at,
+                recorded_by=director.id,
+            )
+        )
+    db.flush()
+
+    # Relances / promesses (suivi)
+    db.add(
+        ReminderTemplate(
+            school_id=school.id,
+            name="Rappel échéance",
+            body="Bonjour {parent}, le solde de {eleve} est de {solde} FCFA. Merci de régulariser.",
+        )
+    )
+    if len(students) > 3:
+        db.add(
+            PaymentPromise(
+                school_id=school.id,
+                student_id=students[3].id,
+                promised_date=date.today() + timedelta(days=7),
+                amount=30000,
+                status=PromiseStatus.PENDING,
+                note="Promesse du parent (appel téléphonique).",
+            )
+        )
+    db.flush()
+
+    # Message (historique réaliste, non envoyé réellement)
+    if parent_user is not None and students:
+        db.add(
+            Message(
+                school_id=school.id,
+                student_id=students[0].id,
+                recipient_name=parent_user.full_name,
+                recipient_phone=parent_user.phone or "+22890000000",
+                channel=MessageChannel.SMS,
+                body=(
+                    f"Bonjour, le reçu de paiement de {students[0].first_name} "
+                    f"{students[0].last_name} est disponible."
+                ),
+                status=MessageStatus.NOT_CONFIGURED,
+                provider=None,
+                created_by=director.id,
+            )
+        )
+        db.flush()
+
+    # Profil enseignant + paiement + emploi du temps
+    teacher_user = db.scalar(
+        select(User).where(User.school_id == school.id, User.role == Role.TEACHER)
+    )
+    if teacher_user is not None:
+        db.add(
+            TeacherProfile(
+                school_id=school.id,
+                user_id=teacher_user.id,
+                education_level="Licence",
+                diplomas="Licence en sciences de l'éducation ; CAP",
+                notes="Enseignant titulaire du CM2 A (démo).",
+            )
+        )
+        db.add(
+            TeacherPayment(
+                school_id=school.id,
+                user_id=teacher_user.id,
+                amount=Decimal("150000"),
+                kind="salary",
+                method="virement",
+                reference="VIR-DEMO-001",
+                note="Salaire du mois (exemple).",
+                paid_at=now - timedelta(days=5),
+                created_by_user_id=director.id,
+            )
+        )
+        target_class = classrooms[4] if len(classrooms) > 4 else classrooms[-1]  # CM2 A
+        target_subjects = subjects_by_level.get(target_class.level_id, [])
+        slots = [
+            (0, "08:00", "10:00", 0, "Salle 1"),
+            (0, "10:15", "12:00", 1, "Salle 1"),
+            (2, "08:00", "10:00", 2, "Salle 1"),
+            (4, "10:15", "12:00", 3, "Salle 1"),
+        ]
+        for weekday, start, end, subj_idx, room in slots:
+            subj = target_subjects[subj_idx] if subj_idx < len(target_subjects) else None
+            db.add(
+                TimetableEntry(
+                    school_id=school.id,
+                    academic_year_id=year.id,
+                    classroom_id=target_class.id,
+                    subject_id=subj.id if subj else None,
+                    teacher_user_id=teacher_user.id,
+                    weekday=weekday,
+                    start_time=start,
+                    end_time=end,
+                    room=room,
+                )
+            )
         db.flush()
 
 
