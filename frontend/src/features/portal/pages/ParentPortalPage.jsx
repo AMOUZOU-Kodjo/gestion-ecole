@@ -32,8 +32,15 @@ export function ParentPortalPage() {
           <ul className="divide-y divide-border">
             {students.map((s) => (
               <li key={s.id} className="py-3 text-sm">
-                <span className="font-medium">{s.last_name} {s.first_name}</span>
-                <span className="ml-2 text-text-muted">({s.matricule})</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="font-medium">{s.last_name} {s.first_name}</span>
+                    <span className="ml-2 text-text-muted">({s.matricule})</span>
+                  </div>
+                  <div className="text-xs text-text-muted">
+                    Dû: {Number(s.total_due || 0).toLocaleString('fr-FR')} · Payé: {Number(s.total_paid || 0).toLocaleString('fr-FR')} · Solde: <span className="font-semibold text-text">{Number(s.balance || 0).toLocaleString('fr-FR')} FCFA</span>
+                  </div>
+                </div>
               </li>
             ))}
           </ul>

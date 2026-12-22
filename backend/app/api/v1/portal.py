@@ -25,6 +25,7 @@ from app.models.payments import Payment, PaymentAllocation, Receipt
 from app.models.school import School
 from app.models.student import Enrollment, Student
 from app.models.user import User
+from app.services.followup import student_totals
 from app.services.receipt_pdf import render_receipt_pdf
 from app.services.report_cards import build_report_card, render_report_card_pdf
 
@@ -151,11 +152,16 @@ def portal_me(db: DbSession, user: ParentUser, school_id: SchoolId) -> dict:
         )
 
     def student_out(s: Student) -> dict:
+        total_due, total_paid, balance, overdue_amount, _fees = student_totals(db, school_id, s.id)
         return {
             "id": str(s.id),
             "matricule": s.matricule,
             "last_name": s.last_name,
             "first_name": s.first_name,
+            "total_due": total_due,
+            "total_paid": total_paid,
+            "balance": balance,
+            "overdue_amount": overdue_amount,
         }
 
     return {
