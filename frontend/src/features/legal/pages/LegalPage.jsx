@@ -22,12 +22,13 @@ const PAGES = {
         titre: "1. Éditeur du service",
         paragraphes: [
           'Sukufe est un service de gestion scolaire destiné aux écoles, accessible depuis sukufe.pages.dev.',
+          'Sukufe est édité par son propriétaire, personne physique basée à Lomé (Togo). Le service n’est pas encore constitué en société.',
         ],
         liste: [
-          'Raison sociale et forme juridique : à compléter par l’éditeur avant exploitation commerciale.',
-          'Numéro d’immatriculation / registre du commerce : à compléter par l’éditeur.',
-          'Siège social : à compléter par l’éditeur.',
-          'Directeur de la publication : à compléter par l’éditeur.',
+          'Éditeur : le propriétaire du site (nom civil non publié à ce jour).',
+          'Statut : personne physique ; aucune immatriculation au registre du commerce à ce jour.',
+          'Localisation : Lomé, République du Togo.',
+          'Directeur de la publication : le propriétaire du site.',
         ],
       },
       {
@@ -165,7 +166,7 @@ const PAGES = {
       {
         titre: '7. Droit applicable',
         paragraphes: [
-          'Le droit applicable et la juridiction compétente sont à préciser par l’éditeur (Togo) avant exploitation commerciale.',
+          'Le service est édité depuis Lomé (Togo) ; le droit applicable est celui de la République du Togo. La juridiction compétente n’est pas précisée à ce jour.',
         ],
       },
     ],
