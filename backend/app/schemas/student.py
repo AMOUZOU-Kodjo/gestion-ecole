@@ -47,6 +47,10 @@ class StudentOut(BaseModel):
     sex: str | None
     status: StudentStatus
     archived_at: datetime | None
+    classroom_id: UUID | None = None
+    classroom_name: str | None = None
+    level_id: UUID | None = None
+    level_name: str | None = None
 
 
 class EnrollmentCreate(StrictModel):

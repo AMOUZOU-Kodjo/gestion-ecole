@@ -135,7 +135,31 @@ export function StudentsPage() {
 
         {!resultat.isLoading && !resultat.isError && lignes.length > 0 ? (
           <>
-            <StudentsTable rows={lignes} />
+            {!modeRecherche && (
+              <div className="space-y-6">
+                {Object.entries(
+                  lignes.reduce((acc, eleve) => {
+                    const niveau = eleve.level_name || 'Sans niveau'
+                    const classe = eleve.classroom_name || 'Sans classe'
+                    acc[niveau] = acc[niveau] || {}
+                    acc[niveau][classe] = acc[niveau][classe] || []
+                    acc[niveau][classe].push(eleve)
+                    return acc
+                  }, {}),
+                ).map(([niveau, classes]) => (
+                  <div key={niveau} className="space-y-3">
+                    <h3 className="text-sm font-bold uppercase tracking-wide text-text-muted">{niveau}</h3>
+                    {Object.entries(classes).map(([classe, items]) => (
+                      <div key={`${niveau}-${classe}`} className="space-y-2">
+                        <p className="text-sm font-semibold text-text">{classe} <span className="font-normal text-text-muted">({items.length})</span></p>
+                        <StudentsTable rows={items} />
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
+            {modeRecherche ? <StudentsTable rows={lignes} /> : null}
             {!modeRecherche ? <Pagination page={page} pageSize={PAGE_SIZE} total={total} onChange={setPage} /> : null}
           </>
         ) : null}

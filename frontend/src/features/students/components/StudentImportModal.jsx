@@ -27,7 +27,7 @@ export function StudentImportModal({ open, onClose, onSubmit, loading = false, r
     <Modal
       open={open}
       onClose={fermer}
-      title="Importer des élèves (CSV)"
+      title="Importer des élèves (CSV ou Excel)"
       size="lg"
       footer={
         <>
@@ -46,15 +46,15 @@ export function StudentImportModal({ open, onClose, onSubmit, loading = false, r
     >
       <div className="flex flex-col gap-4">
         <p className="text-sm text-text-muted">
-          Format attendu : colonnes <span className="font-semibold">last_name;first_name;birth_date;sex;classroom;status</span>,
-          séparateur point-virgule, encodage UTF-8.
+          Format attendu : colonnes <span className="font-semibold">last_name;first_name;birth_date;sex;classroom;status</span>.
+          CSV (point-virgule, UTF-8) ou Excel <span className="font-semibold">.xlsx</span>.
         </p>
 
-        <FormField label="Fichier CSV" htmlFor="student-import-file" hint="L'import se fait sur l'année scolaire courante ouverte.">
+        <FormField label="Fichier (CSV ou .xlsx)" htmlFor="student-import-file" hint="L'import se fait sur l'année scolaire courante ouverte.">
           <Input
             id="student-import-file"
             type="file"
-            accept=".csv,text/csv"
+            accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             onChange={(evenement) => setFichier(evenement.target.files?.[0] || null)}
           />
         </FormField>

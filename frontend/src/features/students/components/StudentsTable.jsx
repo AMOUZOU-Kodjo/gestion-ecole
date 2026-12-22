@@ -17,6 +17,8 @@ export function StudentsTable({ rows }) {
         </span>
       ),
     },
+    { key: 'level', header: 'Niveau', render: (eleve) => eleve.level_name || '—' },
+    { key: 'classroom', header: 'Classe', render: (eleve) => eleve.classroom_name || '—' },
     { key: 'sex', header: 'Sexe', render: (eleve) => eleve.sex || '—' },
     { key: 'status', header: 'Statut', render: (eleve) => <StatusBadge status={eleve.status} /> },
     {
@@ -24,7 +26,7 @@ export function StudentsTable({ rows }) {
       header: 'Action',
       align: 'right',
       render: (eleve) => (
-        <Link to={`/students/${eleve.id}`} className="btn btn-sm min-h-10 border-border bg-surface text-primary hover:bg-primary-soft">
+        <Link to={`/eleves/${eleve.id}`} className="btn btn-sm min-h-10 border-border bg-surface text-primary hover:bg-primary-soft">
           Voir
         </Link>
       ),
@@ -48,8 +50,9 @@ export function StudentsTable({ rows }) {
             </div>
             <StatusBadge status={eleve.status} />
           </div>
+          <p className="text-sm text-text-muted">{eleve.level_name || '—'} · {eleve.classroom_name || '—'}</p>
           <p className="text-sm text-text-muted">Sexe : {eleve.sex || '—'}</p>
-          <Link to={`/students/${eleve.id}`} className="btn btn-sm min-h-11 border-border bg-surface text-primary hover:bg-primary-soft">
+          <Link to={`/eleves/${eleve.id}`} className="btn btn-sm min-h-11 border-border bg-surface text-primary hover:bg-primary-soft">
             Voir la fiche
           </Link>
         </div>

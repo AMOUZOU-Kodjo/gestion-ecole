@@ -2,11 +2,12 @@
 
 import csv
 from datetime import UTC, date, datetime
-from io import StringIO
+from io import BytesIO, StringIO
 from typing import Annotated, Any, NamedTuple, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Query, Request, UploadFile, status
+from openpyxl import load_workbook
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -18,7 +19,7 @@ from app.core.matricule import allocate_matricule, allocate_matricules, preview_
 from app.core.pagination import Paginated, paginate
 from app.core.scoping import get_scoped
 from app.core.structure import STRUCTURE_MANAGERS, EnrollmentStatus, StudentStatus
-from app.models.academic import AcademicYear, Classroom
+from app.models.academic import AcademicYear, Classroom, Level
 from app.models.guardian import Guardian, StudentGuardian
 from app.models.student import Enrollment, Student
 from app.models.user import User
@@ -77,29 +78,47 @@ def _validated_classroom(
     return classroom
 
 
+def _student_out(
+    db: Session, student: Student, school_id: UUID, enrollment: Enrollment | None = None
+) -> StudentOut:
+    enr = enrollment or db.scalar(
+        select(Enrollment)
+        .where(Enrollment.school_id == school_id, Enrollment.student_id == student.id)
+        .order_by(Enrollment.created_at.desc(), Enrollment.id)
+    )
+    classroom = db.get(Classroom, enr.classroom_id) if enr is not None else None
+    level = db.get(Level, classroom.level_id) if classroom is not None else None
+    return StudentOut(
+        id=student.id,
+        school_id=student.school_id,
+        academic_year_id=student.academic_year_id,
+        matricule=student.matricule,
+        last_name=student.last_name,
+        first_name=student.first_name,
+        birth_date=student.birth_date,
+        sex=student.sex,
+        status=student.status,
+        archived_at=student.archived_at,
+        classroom_id=classroom.id if classroom else None,
+        classroom_name=classroom.name if classroom else None,
+        level_id=level.id if level else None,
+        level_name=level.name if level else None,
+    )
+
+
 def _erreur_ligne(line: int, field: str, code: str, message: str) -> ImportLineError:
     return ImportLineError(line=line, field=field, code=code, message=message)
 
 
-def _parse_csv(
-    contenu: str, classes: dict[str, list[Classroom]]
+def _parse_rows(
+    rows: list[dict[str, str]], classes: dict[str, list[Classroom]]
 ) -> tuple[list[_ParsedLine], list[ImportLineError], int]:
-    """Valider chaque ligne sans toucher à la base."""
-    lecteur = csv.DictReader(StringIO(contenu), delimiter=CSV_DELIMITER)
-    if tuple(lecteur.fieldnames or ()) != CSV_COLUMNS:
-        raise ApiError(
-            422,
-            "CSV_INVALID_HEADER",
-            "Les en-têtes du CSV ne correspondent pas au format attendu",
-            {"expected": list(CSV_COLUMNS), "received": lecteur.fieldnames or []},
-        )
-
     valides: list[_ParsedLine] = []
     erreurs: list[ImportLineError] = []
     total = 0
-    for ligne in lecteur:
+    for index, ligne in enumerate(rows, start=2):
         total += 1
-        numero = lecteur.line_num
+        numero = index
         local: list[ImportLineError] = []
 
         nom = (ligne.get("last_name") or "").strip()
@@ -169,6 +188,89 @@ def _parse_csv(
     return valides, erreurs, total
 
 
+def _parse_csv(
+    contenu: str, classes: dict[str, list[Classroom]]
+) -> tuple[list[_ParsedLine], list[ImportLineError], int]:
+    """Valider chaque ligne sans toucher à la base."""
+    lecteur = csv.DictReader(StringIO(contenu), delimiter=CSV_DELIMITER)
+    if tuple(lecteur.fieldnames or ()) != CSV_COLUMNS:
+        raise ApiError(
+            422,
+            "CSV_INVALID_HEADER",
+            "Les en-têtes du CSV ne correspondent pas au format attendu",
+            {"expected": list(CSV_COLUMNS), "received": lecteur.fieldnames or []},
+        )
+    rows = [{k: (v or "") for k, v in ligne.items()} for ligne in lecteur]
+    # conserver numéros de ligne CSV (DictReader.line_num commence à 2)
+    valides: list[_ParsedLine] = []
+    erreurs: list[ImportLineError] = []
+    total = 0
+    for numero, ligne in enumerate(rows, start=2):
+        parsed, line_errors, _ = _parse_rows([ligne], classes)
+        # _parse_rows renvoie des numéros à partir de 2 ; corriger
+        for err in line_errors:
+            erreurs.append(
+                ImportLineError(line=numero, field=err.field, code=err.code, message=err.message)
+            )
+        for item in parsed:
+            valides.append(
+                _ParsedLine(
+                    numero,
+                    item.last_name,
+                    item.first_name,
+                    item.birth_date,
+                    item.sex,
+                    item.classroom,
+                    item.status,
+                )
+            )
+        total += 1
+    return valides, erreurs, total
+
+
+def _parse_xlsx(
+    contenu: bytes, classes: dict[str, list[Classroom]]
+) -> tuple[list[_ParsedLine], list[ImportLineError], int]:
+    wb = load_workbook(BytesIO(contenu), read_only=True, data_only=True)
+    ws = wb.active
+    rows_iter = ws.iter_rows(values_only=True)
+    try:
+        header = next(rows_iter)
+    except StopIteration as exc:
+        raise ApiError(
+            422,
+            "CSV_INVALID_HEADER",
+            "Le fichier est vide",
+            {"expected": list(CSV_COLUMNS)},
+        ) from exc
+    normalized = tuple(str(v).strip() if v is not None else "" for v in (header or ()))
+    if normalized != CSV_COLUMNS:
+        raise ApiError(
+            422,
+            "CSV_INVALID_HEADER",
+            "Les en-têtes du fichier ne correspondent pas au format attendu",
+            {"expected": list(CSV_COLUMNS), "received": list(normalized)},
+        )
+    rows: list[dict[str, str]] = []
+    for row in rows_iter:
+        values = list(row or ())
+        if all(v is None or str(v).strip() == "" for v in values):
+            continue
+        item: dict[str, str] = {}
+        for idx, col in enumerate(CSV_COLUMNS):
+            value = values[idx] if idx < len(values) else None
+            if isinstance(value, datetime):
+                item[col] = value.date().isoformat()
+            elif isinstance(value, date):
+                item[col] = value.isoformat()
+            elif value is None:
+                item[col] = ""
+            else:
+                item[col] = str(value).strip()
+        rows.append(item)
+    return _parse_rows(rows, classes)
+
+
 @router.post(
     "/students",
     response_model=StudentOut,
@@ -182,7 +284,7 @@ def create_student(
     manager: Manager,
     school_id: SchoolId,
     _writable: WritableSchool,
-) -> Student:
+) -> StudentOut:
     """Créer l'élève, son matricule et son inscription dans une transaction."""
     year = _scoped(db, AcademicYear, payload.academic_year_id, school_id, "YEAR_NOT_FOUND")
     if year.closed_at is not None:
@@ -224,7 +326,7 @@ def create_student(
         db.rollback()
         raise ApiError(409, "STUDENT_EXISTS", "Cet élève existe déjà") from exc
     db.refresh(student)
-    return student
+    return _student_out(db, student, school_id, enrollment)
 
 
 @router.get("/students", response_model=Paginated[StudentOut], summary="Lister les élèves")
@@ -243,7 +345,12 @@ def list_students(
     resultat = paginate(
         db, statement.order_by(Student.last_name, Student.first_name), page, page_size
     )
-    return cast(Paginated[StudentOut], resultat)
+    return Paginated[StudentOut](
+        items=[_student_out(db, s, school_id) for s in resultat.items],
+        total=resultat.total,
+        page=resultat.page,
+        page_size=resultat.page_size,
+    )
 
 
 @router.get("/students/search", response_model=Paginated[StudentOut], summary="Rechercher un élève")
@@ -275,13 +382,18 @@ def search_students(
     resultat = paginate(
         db, statement.order_by(Student.last_name, Student.first_name), page, page_size
     )
-    return cast(Paginated[StudentOut], resultat)
+    return Paginated[StudentOut](
+        items=[_student_out(db, s, school_id) for s in resultat.items],
+        total=resultat.total,
+        page=resultat.page,
+        page_size=resultat.page_size,
+    )
 
 
 @router.post(
     "/students/import",
     response_model=StudentImportReport,
-    summary="Importer des élèves depuis un CSV",
+    summary="Importer des élèves depuis un CSV ou un fichier Excel",
 )
 async def import_students(
     fichier: Annotated[UploadFile, File(...)],
@@ -292,10 +404,15 @@ async def import_students(
     dry_run: Annotated[bool, Query()] = False,
 ) -> StudentImportReport:
     """Importer les élèves d'une année courante, avec rapport ligne par ligne."""
-    try:
-        contenu = (await fichier.read()).decode("utf-8-sig")
-    except UnicodeDecodeError as exc:
-        raise ApiError(400, "CSV_ENCODING", "Le fichier doit être encodé en UTF-8") from exc
+    brut = await fichier.read()
+    nom = (fichier.filename or "").lower()
+    is_xlsx = nom.endswith(".xlsx")
+    contenu = ""
+    if not is_xlsx:
+        try:
+            contenu = brut.decode("utf-8-sig")
+        except UnicodeDecodeError as exc:
+            raise ApiError(400, "CSV_ENCODING", "Le fichier CSV doit être encodé en UTF-8") from exc
 
     year = db.scalar(
         select(AcademicYear).where(
@@ -316,7 +433,10 @@ async def import_students(
     for salle in classes:
         index.setdefault(salle.name, []).append(salle)
 
-    valides, erreurs, total = _parse_csv(contenu, index)
+    if is_xlsx:
+        valides, erreurs, total = _parse_xlsx(brut, index)
+    else:
+        valides, erreurs, total = _parse_csv(contenu, index)
     if dry_run:
         matricules = preview_matricules(
             db,
@@ -443,9 +563,12 @@ def create_student_enrollment(
 
 
 @router.get("/students/{student_id}", response_model=StudentOut, summary="Lire un élève")
-def get_student(student_id: UUID, db: DbSession, manager: Manager, school_id: SchoolId) -> Student:
+def get_student(
+    student_id: UUID, db: DbSession, manager: Manager, school_id: SchoolId
+) -> StudentOut:
     """Détail d'un élève de l'école courante."""
-    return _scoped(db, Student, student_id, school_id, "STUDENT_NOT_FOUND")
+    student = _scoped(db, Student, student_id, school_id, "STUDENT_NOT_FOUND")
+    return _student_out(db, student, school_id)
 
 
 @router.patch("/students/{student_id}", response_model=StudentOut, summary="Modifier un élève")
@@ -457,7 +580,7 @@ def update_student(
     manager: Manager,
     school_id: SchoolId,
     _writable: WritableSchool,
-) -> Student:
+) -> StudentOut:
     """Modifier l'élève ; le matricule reste immuable."""
     student = _scoped(db, Student, student_id, school_id, "STUDENT_NOT_FOUND")
     data = payload.model_dump(exclude_unset=True)
@@ -482,7 +605,7 @@ def update_student(
     )
     db.commit()
     db.refresh(student)
-    return student
+    return _student_out(db, student, school_id)
 
 
 @router.post(
