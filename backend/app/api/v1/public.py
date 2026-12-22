@@ -104,7 +104,14 @@ def demo_instant(
     demo_instant_limiter.record_failure(ip, "demo-instant")
     from app.core.errors import ApiError
 
-    allowed = {Role.DIRECTOR, Role.ACCOUNTANT, Role.SECRETARY, Role.TEACHER, Role.PARENT}
+    allowed = {
+        Role.DIRECTOR,
+        Role.ACCOUNTANT,
+        Role.SECRETARY,
+        Role.TEACHER,
+        Role.PARENT,
+        Role.STUDENT,
+    }
     try:
         role_enum = Role(role)
     except ValueError as exc:

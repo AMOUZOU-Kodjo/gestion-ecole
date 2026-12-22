@@ -29,7 +29,9 @@ export const NAVIGATION = [
   { label: 'Rapports', to: '/rapports', icon: ReportsIcon, roles: ['director', 'accountant', 'secretary'] },
   { label: 'Paramètres', to: '/parametres', icon: SettingsIcon, roles: ['director'] },
   { label: 'Écoles', to: '/ecoles', icon: SchoolIcon, roles: ['super_admin'] },
-  { label: 'Mon profil', to: '/profil', icon: UserIcon, roles: ['director', 'accountant', 'secretary', 'teacher', 'parent', 'super_admin'] },
+  { label: 'Enseignants & RH', to: '/enseignants', icon: UserIcon, roles: ['director', 'accountant'] },
+  { label: 'Mon espace', to: '/tableau-de-bord', icon: DashboardIcon, roles: ['teacher', 'parent', 'student'] },
+  { label: 'Mon profil', to: '/profil', icon: UserIcon, roles: ['director', 'accountant', 'secretary', 'teacher', 'parent', 'student', 'super_admin'] },
 ]
 
 /** @param {{role?: string}|null} utilisateur */

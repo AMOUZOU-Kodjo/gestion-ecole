@@ -32,6 +32,11 @@ class StudentUpdate(StrictModel):
     archive: bool | None = None
 
 
+class StudentAccountOut(StrictModel):
+    username: str
+    password: str
+
+
 class StudentOut(BaseModel):
     """Élève renvoyé par l'API (aucune suppression physique)."""
 
@@ -51,6 +56,7 @@ class StudentOut(BaseModel):
     classroom_name: str | None = None
     level_id: UUID | None = None
     level_name: str | None = None
+    account: StudentAccountOut | None = None
 
 
 class EnrollmentCreate(StrictModel):
@@ -129,6 +135,11 @@ class StudentGuardianCreate(StrictModel):
     is_primary: bool = False
 
 
+class AccountCredentialsOut(StrictModel):
+    username: str
+    password: str
+
+
 class StudentGuardianOut(BaseModel):
     """Lien renvoyé par l'API, avec le parent incorporé."""
 
@@ -140,6 +151,7 @@ class StudentGuardianOut(BaseModel):
     guardian_id: UUID
     relationship: str | None
     is_primary: bool
+    account: AccountCredentialsOut | None = None
 
 
 class ImportLineError(BaseModel):
@@ -163,6 +175,13 @@ class ImportLineOut(BaseModel):
     id: UUID | None = None
 
 
+class StudentAccountCreatedOut(BaseModel):
+    matricule: str
+    name: str
+    username: str
+    password: str
+
+
 class StudentImportReport(BaseModel):
     """Rapport ligne par ligne d'un import (D009, P014)."""
 
@@ -172,3 +191,4 @@ class StudentImportReport(BaseModel):
     failed: int
     errors: list[ImportLineError]
     lines: list[ImportLineOut]
+    accounts: list[StudentAccountCreatedOut] = []

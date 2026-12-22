@@ -15,6 +15,7 @@ import { useDebounce } from '../../../hooks/useDebounce.js'
 import { useDisclosure } from '../../../hooks/useDisclosure.js'
 import { messageErreur } from '../../../lib/api/erreur.js'
 import { peut } from '../../../lib/permissions.js'
+import { AccountCredentialsModal } from '../components/AccountCredentialsModal.jsx'
 import { StudentForm } from '../components/StudentForm.jsx'
 import { StudentImportModal } from '../components/StudentImportModal.jsx'
 import { StudentsTable } from '../components/StudentsTable.jsx'
@@ -31,6 +32,7 @@ export function StudentsPage() {
   const [recherche, setRecherche] = useState('')
   const [page, setPage] = useState(1)
   const [rapportImport, setRapportImport] = useState(null)
+  const [comptesGeneres, setComptesGeneres] = useState([])
 
   const rechercheDifferee = useDebounce(recherche, 350).trim()
   const modeRecherche = rechercheDifferee.length >= 2
@@ -48,10 +50,13 @@ export function StudentsPage() {
 
   const soumettreCreation = async (donnees) => {
     try {
-      await creer.mutateAsync(donnees)
+      const eleve = await creer.mutateAsync(donnees)
       notify('success', 'Élève créé avec succès.')
       creation.fermer()
       setPage(1)
+      if (eleve?.account) {
+        setComptesGeneres([{ name: `${eleve.last_name} ${eleve.first_name}`, ...eleve.account }])
+      }
     } catch (erreur) {
       notify('error', messageErreur(erreur))
     }
@@ -68,6 +73,7 @@ export function StudentsPage() {
         if (rapport.failed === 0) {
           importModal.fermer()
           setRapportImport(null)
+          setComptesGeneres(rapport.accounts || [])
         }
       }
     } catch (erreur) {
@@ -79,12 +85,12 @@ export function StudentsPage() {
     <div>
       <PageHeader
         title="Élèves"
-        subtitle="Consultez les élèves, créez une fiche ou importez un fichier CSV."
+        subtitle="Consultez les élèves, créez une fiche ou importez un fichier CSV ou Excel."
         actions={
           peutGerer ? (
             <>
               <Button variant="secondary" icon={DownloadIcon} onClick={() => { setRapportImport(null); importModal.ouvrir() }}>
-                Importer CSV
+                Importer CSV / Excel
               </Button>
               <Button icon={PlusIcon} onClick={creation.ouvrir}>
                 Ajouter un élève
@@ -187,6 +193,12 @@ export function StudentsPage() {
         onSubmit={soumettreImport}
         loading={importer.isPending}
         rapport={rapportImport}
+      />
+
+      <AccountCredentialsModal
+        open={comptesGeneres.length > 0}
+        onClose={() => setComptesGeneres([])}
+        accounts={comptesGeneres}
       />
     </div>
   )

@@ -20,6 +20,7 @@ from app.models.school import School
 from app.models.student import Enrollment, MatriculeCounter, Student
 from app.models.user import User
 from app.schemas.payments import PaymentCreate
+from app.services.accounts import ensure_student_account
 from app.services.fees import generate_fees
 from app.services.payments import create_payment
 
@@ -34,6 +35,7 @@ ROLE_LABELS: dict[Role, str] = {
     Role.SECRETARY: "Secrétaire",
     Role.TEACHER: "Enseignant",
     Role.PARENT: "Parent",
+    Role.STUDENT: "Élève",
 }
 
 
@@ -371,6 +373,11 @@ def _seed_demo_data(db: Session, school: School, year: AcademicYear, director: U
             )
         db.flush()
 
+    # Compte élève démo (identifiant = matricule, mot de passe = NOM + matricule).
+    if students:
+        ensure_student_account(db, students[0])
+        db.flush()
+
 
 def _demo_bucket(now: datetime) -> str:
     # Se réinitialise toutes les 3 heures (bucket UTC).
@@ -389,7 +396,14 @@ def create_instant_demo(
     db: Session, *, role: Role = Role.DIRECTOR
 ) -> tuple[School, User, datetime]:
     """Créer/réutiliser une école démo one-click (données réinitialisées toutes les 3h)."""
-    allowed = {Role.DIRECTOR, Role.ACCOUNTANT, Role.SECRETARY, Role.TEACHER, Role.PARENT}
+    allowed = {
+        Role.DIRECTOR,
+        Role.ACCOUNTANT,
+        Role.SECRETARY,
+        Role.TEACHER,
+        Role.PARENT,
+        Role.STUDENT,
+    }
     if role not in allowed:
         raise ApiError(422, "INVALID_ROLE", "Rôle de démo invalide.")
     now = datetime.now(UTC)

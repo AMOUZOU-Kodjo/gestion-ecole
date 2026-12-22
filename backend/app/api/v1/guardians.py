@@ -18,12 +18,14 @@ from app.models.guardian import Guardian, StudentGuardian
 from app.models.student import Student
 from app.models.user import User
 from app.schemas.student import (
+    AccountCredentialsOut,
     GuardianCreate,
     GuardianOut,
     GuardianUpdate,
     StudentGuardianCreate,
     StudentGuardianOut,
 )
+from app.services.accounts import ensure_parent_account
 
 router = APIRouter(tags=["guardians"])
 DbSession = Annotated[Session, Depends(get_db)]
@@ -145,7 +147,7 @@ def link_guardian(
     manager: Manager,
     school_id: SchoolId,
     _writable: WritableSchool,
-) -> StudentGuardian:
+) -> StudentGuardianOut:
     """Lier un parent à un élève ; un parent peut servir plusieurs élèves."""
     student = _scoped(db, Student, student_id, school_id, "STUDENT_NOT_FOUND")
     guardian = _scoped(db, Guardian, payload.guardian_id, school_id, "GUARDIAN_NOT_FOUND")
@@ -168,6 +170,7 @@ def link_guardian(
     try:
         db.add(link)
         db.flush()
+        account, password = ensure_parent_account(db, school_id=school_id, guardian=guardian)
         log_audit(
             db,
             action="GUARDIAN_LINKED",
@@ -175,14 +178,28 @@ def link_guardian(
             entity_id=str(link.id),
             user_id=manager.id,
             school_id=school_id,
-            after={"student_id": str(student.id), "guardian_id": str(guardian.id)},
+            after={
+                "student_id": str(student.id),
+                "guardian_id": str(guardian.id),
+                "parent_account": True,
+            },
         )
         db.commit()
     except IntegrityError as exc:
         db.rollback()
         raise ApiError(409, "LINK_EXISTS", "Ce parent est déjà lié à cet élève") from exc
     db.refresh(link)
-    return link
+    return StudentGuardianOut(
+        id=link.id,
+        school_id=link.school_id,
+        student_id=link.student_id,
+        guardian_id=link.guardian_id,
+        relationship=link.relationship,
+        is_primary=link.is_primary,
+        account=AccountCredentialsOut(username=account.phone or guardian.phone, password=password)
+        if password
+        else None,
+    )
 
 
 @router.get(

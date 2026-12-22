@@ -32,10 +32,14 @@ from app.services.report_cards import build_report_card, render_report_card_pdf
 router = APIRouter(tags=["portal"])
 DbSession = Annotated[Session, Depends(get_db)]
 ParentUser = Annotated[User, Depends(require_roles(Role.PARENT))]
+PortalUser = Annotated[User, Depends(require_roles(Role.PARENT, Role.STUDENT))]
 SchoolId = Annotated[UUID, Depends(current_school_id)]
 
 
 def _linked_student_ids(db: Session, *, school_id: UUID, user: User) -> list[UUID]:
+    guardian_ids: list[UUID] = []
+    if user.guardian_id is not None:
+        guardian_ids.append(user.guardian_id)
     guardians = list(
         db.scalars(
             select(Guardian).where(
@@ -44,7 +48,8 @@ def _linked_student_ids(db: Session, *, school_id: UUID, user: User) -> list[UUI
             )
         ).all()
     )
-    guardian_ids = [g.id for g in guardians]
+    guardian_ids.extend([g.id for g in guardians])
+    guardian_ids = list(dict.fromkeys(guardian_ids))
     if not guardian_ids:
         return []
     links = list(
@@ -59,12 +64,16 @@ def _linked_student_ids(db: Session, *, school_id: UUID, user: User) -> list[UUI
 
 
 def _require_linked_student(db: Session, *, school_id: UUID, user: User, student_id: UUID) -> None:
+    if user.role == Role.STUDENT:
+        if user.student_id != student_id:
+            raise ApiError(403, "FORBIDDEN", "Accès refusé pour cet élève.")
+        return
     if student_id not in _linked_student_ids(db, school_id=school_id, user=user):
         raise ApiError(403, "FORBIDDEN", "Accès refusé pour cet élève.")
 
 
 @router.get("/portal/me")
-def portal_me(db: DbSession, user: ParentUser, school_id: SchoolId) -> dict:
+def portal_me(db: DbSession, user: PortalUser, school_id: SchoolId) -> dict:
     guardians = list(
         db.scalars(
             select(Guardian).where(
@@ -73,7 +82,10 @@ def portal_me(db: DbSession, user: ParentUser, school_id: SchoolId) -> dict:
             )
         ).all()
     )
-    student_ids = _linked_student_ids(db, school_id=school_id, user=user)
+    if user.role == Role.STUDENT and user.student_id is not None:
+        student_ids = [user.student_id]
+    else:
+        student_ids = _linked_student_ids(db, school_id=school_id, user=user)
     students = (
         list(
             db.scalars(
@@ -97,7 +109,7 @@ def portal_me(db: DbSession, user: ParentUser, school_id: SchoolId) -> dict:
     )
     payment_ids = [p.id for p in payments]
     receipts_by_payment = {
-        r.payment_id: r.number
+        r.payment_id: {"id": str(r.id), "number": r.number}
         for r in (
             db.scalars(
                 select(Receipt).where(
@@ -222,7 +234,7 @@ def portal_report_card_pdf(
     student_id: UUID,
     term_id: UUID,
     db: DbSession,
-    user: ParentUser,
+    user: PortalUser,
     school_id: SchoolId,
 ) -> Response:
     _require_linked_student(db, school_id=school_id, user=user, student_id=student_id)
@@ -239,7 +251,7 @@ def portal_report_card_pdf(
 def portal_receipt_pdf(
     receipt_id: UUID,
     db: DbSession,
-    user: ParentUser,
+    user: PortalUser,
     school_id: SchoolId,
 ) -> Response:
     receipt = db.get(Receipt, receipt_id)

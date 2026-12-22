@@ -10,7 +10,8 @@ const ROLES = [
   { value: 'accountant', label: 'Comptable', desc: 'Encaissements, reçus, caisse et impayés.' },
   { value: 'secretary', label: 'Secrétaire', desc: 'Élèves, inscriptions et consultation.' },
   { value: 'teacher', label: 'Enseignant', desc: 'Accès aux informations de classe (selon permissions).' },
-  { value: 'parent', label: 'Parent', desc: 'Consultation de la situation élève.' },
+  { value: 'parent', label: 'Parent', desc: 'Consultation de la situation de vos enfants.' },
+  { value: 'student', label: 'Élève', desc: 'Consultation de votre dossier scolaire.' },
 ]
 
 export function DemoInstantPage() {

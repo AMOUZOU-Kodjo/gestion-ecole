@@ -20,6 +20,7 @@ from app.api.v1 import (
     public,
     schools,
     students,
+    teachers,
     users,
 )
 from app.core.config import settings
@@ -63,6 +64,7 @@ for routeur in (
     grades.router,
     messages.router,
     portal.router,
+    teachers.router,
     guardians.router,
     students.router,
 ):

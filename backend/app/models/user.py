@@ -25,6 +25,15 @@ class User(Base, TimestampMixin):
     school_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("school.id", ondelete="RESTRICT"), nullable=True, index=True
     )
+    student_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("student.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    guardian_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("guardian.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     full_name: Mapped[str] = mapped_column(String(200), nullable=False)
     email: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
     phone: Mapped[str | None] = mapped_column(String(30), nullable=True, index=True)

@@ -191,6 +191,6 @@
  * @property {RateRow[]} by_level
  */
 
-/** @typedef {{dry_run: boolean, total: number, created: number, failed: number, errors: object[], lines: object[]}} ImportReport */
+/** @typedef {{dry_run: boolean, total: number, created: number, failed: number, errors: object[], lines: object[], accounts?: object[]}} ImportReport */
 
 export {}

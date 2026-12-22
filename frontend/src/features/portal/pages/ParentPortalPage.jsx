@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useAuth } from '../../../app/auth-context.js'
 import { Card } from '../../../components/ui/Card.jsx'
 import { EmptyState } from '../../../components/ui/EmptyState.jsx'
 import { ErrorState } from '../../../components/ui/ErrorState.jsx'
@@ -9,6 +10,8 @@ import { telecharger } from '../../../lib/api/client.js'
 import { Button } from '../../../components/ui/Button.jsx'
 
 export function ParentPortalPage() {
+  const { utilisateur } = useAuth()
+  const eleve = utilisateur?.role === 'student'
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['portal-me'],
     queryFn: lirePortailParent,
@@ -25,9 +28,12 @@ export function ParentPortalPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Espace parent" subtitle="Consultez la situation scolaire de votre enfant." />
+      <PageHeader
+        title={eleve ? 'Mon espace élève' : 'Espace parent'}
+        subtitle={eleve ? 'Consultez votre dossier scolaire.' : 'Consultez la situation scolaire de vos enfants.'}
+      />
 
-      <Card title="Mes enfants">
+      <Card title={eleve ? 'Mon dossier' : 'Mes enfants'}>
         {students.length === 0 ? <EmptyState title="Aucun élève lié" description="Aucun élève n'est lié à ce compte pour le moment." /> : (
           <ul className="divide-y divide-border">
             {students.map((s) => (
@@ -58,7 +64,7 @@ export function ParentPortalPage() {
                     <td className="py-2 pr-3">{new Date(p.paid_at).toLocaleDateString('fr-FR')}</td>
                     <td className="py-2 pr-3">{Number(p.amount).toLocaleString('fr-FR')} FCFA</td>
                     <td className="py-2 pr-3">{p.status}</td>
-                    <td className="py-2">{p.receipt?.id ? <Button variant="ghost" size="sm" onClick={() => telecharger(`/receipts/${p.receipt.id}/pdf`, {}, `recu-${p.receipt.number || p.receipt.id}.pdf`)}>Télécharger</Button> : '-'}</td>
+                    <td className="py-2">{p.receipt?.id ? <Button variant="ghost" size="sm" onClick={() => telecharger(`/portal/receipts/${p.receipt.id}/pdf`, {}, `recu-${p.receipt.number || p.receipt.id}.pdf`)}>Télécharger</Button> : '-'}</td>
                   </tr>
                 ))}
               </tbody>

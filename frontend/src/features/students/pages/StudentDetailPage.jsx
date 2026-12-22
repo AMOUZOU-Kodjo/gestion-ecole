@@ -15,6 +15,8 @@ import { messageErreur } from '../../../lib/api/erreur.js'
 import { telechargerSituation } from '../../../lib/api/exports.js'
 import { formatDateFr, formatFcfa } from '../../../lib/format.js'
 import { peut } from '../../../lib/permissions.js'
+import { AccountCredentialsModal } from '../components/AccountCredentialsModal.jsx'
+import { LinkGuardianModal } from '../components/LinkGuardianModal.jsx'
 import { StudentEditModal } from '../components/StudentEditModal.jsx'
 import { useEleve, useInscriptions, useModifierEleve, useSituationEleve, useTuteurs } from '../hooks.js'
 
@@ -37,6 +39,8 @@ export function StudentDetailPage() {
   const { utilisateur } = useAuth()
   const { notify } = useToast()
   const edition = useDisclosure(false)
+  const liaisonParent = useDisclosure(false)
+  const [comptesGeneres, setComptesGeneres] = useState([])
   const [telechargement, setTelechargement] = useState('')
 
   const eleve = useEleve(id)
@@ -134,7 +138,16 @@ export function StudentDetailPage() {
           ) : null}
         </Card>
 
-        <Card title="Parents / tuteurs">
+        <Card
+          title="Parents / tuteurs"
+          actions={
+            peutGerer ? (
+              <Button variant="secondary" size="sm" onClick={liaisonParent.ouvrir}>
+                Lier un parent
+              </Button>
+            ) : null
+          }
+        >
           {tuteurs.isLoading ? <Skeleton lignes={3} /> : null}
           {tuteurs.isError ? <ErrorState message={messageErreur(tuteurs.error)} onRetry={() => tuteurs.refetch()} /> : null}
           {!tuteurs.isLoading && !tuteurs.isError && lignesTuteurs.length === 0 ? (
@@ -155,6 +168,19 @@ export function StudentDetailPage() {
           ) : null}
         </Card>
       </div>
+
+      <LinkGuardianModal
+        open={liaisonParent.estOuvert}
+        onClose={liaisonParent.fermer}
+        studentId={id}
+        onAccount={(compte) => setComptesGeneres([compte])}
+      />
+
+      <AccountCredentialsModal
+        open={comptesGeneres.length > 0}
+        onClose={() => setComptesGeneres([])}
+        accounts={comptesGeneres}
+      />
 
       <Card>
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

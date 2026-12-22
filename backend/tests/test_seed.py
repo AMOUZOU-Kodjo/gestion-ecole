@@ -33,7 +33,7 @@ def test_seed_cree_un_jeu_complet_et_ne_le_duplique_pas(db_session: Session) -> 
     assert compte(db_session, Receipt) == 1
 
     roles = set(db_session.scalars(select(User.role)).all())
-    assert roles == {role for role in Role if role != Role.SUPER_ADMIN}
+    assert roles == {Role.DIRECTOR, Role.ACCOUNTANT, Role.SECRETARY, Role.TEACHER, Role.PARENT}
 
     directeur = db_session.scalar(select(User).where(User.role == Role.DIRECTOR))
     assert directeur is not None

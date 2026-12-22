@@ -1,4 +1,4 @@
-"""Rôles de la plateforme (tous modélisés dès M1 — décision D006)."""
+"""Rôles de la plateforme (D006 ; rôle élève ajouté en D051)."""
 
 from enum import StrEnum
 
@@ -12,6 +12,7 @@ class Role(StrEnum):
     SECRETARY = "secretary"
     TEACHER = "teacher"
     PARENT = "parent"
+    STUDENT = "student"
 
 
 SCHOOL_ROLES = tuple(role for role in Role if role is not Role.SUPER_ADMIN)

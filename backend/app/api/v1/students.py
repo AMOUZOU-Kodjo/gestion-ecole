@@ -29,12 +29,15 @@ from app.schemas.student import (
     EnrollmentUpdate,
     ImportLineError,
     ImportLineOut,
+    StudentAccountCreatedOut,
+    StudentAccountOut,
     StudentCreate,
     StudentEnrollmentCreate,
     StudentImportReport,
     StudentOut,
     StudentUpdate,
 )
+from app.services.accounts import ensure_student_account
 from app.services.fees import recalculate_unpaid
 
 router = APIRouter(tags=["students"])
@@ -79,7 +82,11 @@ def _validated_classroom(
 
 
 def _student_out(
-    db: Session, student: Student, school_id: UUID, enrollment: Enrollment | None = None
+    db: Session,
+    student: Student,
+    school_id: UUID,
+    enrollment: Enrollment | None = None,
+    account: StudentAccountOut | None = None,
 ) -> StudentOut:
     enr = enrollment or db.scalar(
         select(Enrollment)
@@ -103,6 +110,7 @@ def _student_out(
         classroom_name=classroom.name if classroom else None,
         level_id=level.id if level else None,
         level_name=level.name if level else None,
+        account=account,
     )
 
 
@@ -311,6 +319,7 @@ def create_student(
         )
         db.add(enrollment)
         db.flush()
+        account_user, account_password = ensure_student_account(db, student)
         log_audit(
             db,
             action="STUDENT_CREATED",
@@ -319,14 +328,25 @@ def create_student(
             user_id=manager.id,
             school_id=school_id,
             ip=_client_ip(request),
-            after={"matricule": matricule, "classroom_id": str(payload.classroom_id)},
+            after={
+                "matricule": matricule,
+                "classroom_id": str(payload.classroom_id),
+                "student_account": True,
+            },
         )
         db.commit()
     except IntegrityError as exc:
         db.rollback()
         raise ApiError(409, "STUDENT_EXISTS", "Cet élève existe déjà") from exc
     db.refresh(student)
-    return _student_out(db, student, school_id, enrollment)
+    account = (
+        StudentAccountOut(
+            username=account_user.phone or student.matricule, password=account_password
+        )
+        if account_password
+        else None
+    )
+    return _student_out(db, student, school_id, enrollment, account=account)
 
 
 @router.get("/students", response_model=Paginated[StudentOut], summary="Lister les élèves")
@@ -455,6 +475,7 @@ async def import_students(
         )
 
     lignes: list[ImportLineOut] = []
+    comptes: list[dict[str, str]] = []
     for ligne, matricule in zip(valides, matricules, strict=True):
         identifiant: UUID | None = None
         if not dry_run:
@@ -470,16 +491,26 @@ async def import_students(
             )
             db.add(eleve)
             db.flush()
-            db.add(
-                Enrollment(
-                    school_id=school_id,
-                    student_id=eleve.id,
-                    academic_year_id=year.id,
-                    classroom_id=ligne.classroom.id,
-                    status=EnrollmentStatus.ACTIVE,
-                )
+            enrollment = Enrollment(
+                school_id=school_id,
+                student_id=eleve.id,
+                academic_year_id=year.id,
+                classroom_id=ligne.classroom.id,
+                status=EnrollmentStatus.ACTIVE,
             )
+            db.add(enrollment)
+            db.flush()
+            compte, mdp = ensure_student_account(db, eleve)
             identifiant = eleve.id
+            if mdp:
+                comptes.append(
+                    {
+                        "matricule": matricule,
+                        "username": compte.phone or matricule,
+                        "password": mdp,
+                        "name": f"{eleve.last_name} {eleve.first_name}".strip(),
+                    }
+                )
         lignes.append(
             ImportLineOut(
                 line=ligne.line,
@@ -511,6 +542,7 @@ async def import_students(
         failed=total - len(valides),
         errors=erreurs,
         lines=lignes,
+        accounts=[StudentAccountCreatedOut(**c) for c in comptes],
     )
 
 

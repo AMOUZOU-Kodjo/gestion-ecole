@@ -8,8 +8,8 @@ from tests.factories import make_school, make_user
 from tests.helpers import auth_headers
 
 
-def test_les_six_roles_sont_connus() -> None:
-    """Décision D006 : aucun rôle n'est différé à une phase ultérieure."""
+def test_les_sept_roles_sont_connus() -> None:
+    """Décisions D006 et D051 : aucun rôle n'est différé à une phase ultérieure."""
     assert {
         "super_admin",
         "director",
@@ -17,6 +17,7 @@ def test_les_six_roles_sont_connus() -> None:
         "secretary",
         "teacher",
         "parent",
+        "student",
     } == ROLE_VALUES
 
 
@@ -64,7 +65,14 @@ def test_tous_les_roles_d_ecole_lisent_le_profil_de_lecole(
 ) -> None:
     """Un enseignant et un parent peuvent consulter l'école, mais pas la modifier."""
     ecole = make_school(db_session)
-    for role in (Role.DIRECTOR, Role.ACCOUNTANT, Role.SECRETARY, Role.TEACHER, Role.PARENT):
+    for role in (
+        Role.DIRECTOR,
+        Role.ACCOUNTANT,
+        Role.SECRETARY,
+        Role.TEACHER,
+        Role.PARENT,
+        Role.STUDENT,
+    ):
         acteur = make_user(db_session, ecole, role)
         assert client.get("/api/v1/school", headers=auth_headers(acteur)).status_code == 200
         assert client.patch(
@@ -79,6 +87,6 @@ def test_health_db_est_reserve_au_super_admin(client: TestClient, db_session: Se
     directeur = make_user(db_session, make_school(db_session), Role.DIRECTOR)
     admin = make_user(db_session, None, Role.SUPER_ADMIN)
 
-    assert client.get("/api/v1/health/db").status_code == 401
-    assert client.get("/api/v1/health/db", headers=auth_headers(directeur)).status_code == 403
-    assert client.get("/api/v1/health/db", headers=auth_headers(admin)).status_code == 200
+    assert client.get("/health/db").status_code == 401
+    assert client.get("/health/db", headers=auth_headers(directeur)).status_code == 403
+    assert client.get("/health/db", headers=auth_headers(admin)).status_code == 200

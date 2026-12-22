@@ -6,6 +6,7 @@ export const ROLES = Object.freeze({
   SECRETARY: 'secretary',
   TEACHER: 'teacher',
   PARENT: 'parent',
+  STUDENT: 'student',
 })
 
 /** Droits d'écriture exposés dans l'interface ; la lecture est autorisée par l'API. */

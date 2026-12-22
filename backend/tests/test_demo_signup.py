@@ -48,7 +48,16 @@ def test_demo_signup_cree_ecole_annee_et_comptes(client: TestClient, db_session:
     assert year.label == "2026-2027"
     assert year.is_current is True
     users = list(db_session.scalars(select(User).where(User.school_id == school.id)))
-    assert len(users) == 5
+    # 5 comptes démo + 1 compte élève auto créé pour le premier élève (D051).
+    assert len(users) == 6
+    assert {u.role for u in users} == {
+        Role.DIRECTOR,
+        Role.ACCOUNTANT,
+        Role.SECRETARY,
+        Role.TEACHER,
+        Role.PARENT,
+        Role.STUDENT,
+    }
 
 
 def test_demo_signup_refuse_un_email_deja_utilise(client: TestClient, db_session: Session) -> None:
@@ -151,7 +160,7 @@ def test_demo_instant_cree_et_connecte(client: TestClient, db_session: Session) 
 
 def test_demo_instant_supporte_tous_les_roles(client: TestClient, db_session: Session) -> None:
     school_id = None
-    for role in ["director", "accountant", "secretary", "teacher", "parent"]:
+    for role in ["director", "accountant", "secretary", "teacher", "parent", "student"]:
         response = client.post(f"/api/v1/public/demo-instant?role={role}")
         assert response.status_code == 201
         token = response.json()["access_token"]

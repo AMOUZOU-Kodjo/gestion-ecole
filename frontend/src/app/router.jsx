@@ -20,6 +20,7 @@ import { OverduePage } from '../features/followup/pages/OverduePage.jsx'
 import { ReportsPage } from '../features/dashboard/pages/ReportsPage.jsx'
 import { GradesPage } from '../features/grades/pages/GradesPage.jsx'
 import { MessagesPage } from '../features/messages/pages/MessagesPage.jsx'
+import { TeacherManagementPage } from '../features/teachers/pages/TeacherManagementPage.jsx'
 import { SettingsPage } from '../features/settings/pages/SettingsPage.jsx'
 import { SchoolsPage } from '../features/schools/pages/SchoolsPage.jsx'
 import { DesignPage } from '../pages/DesignPage.jsx'
@@ -60,6 +61,10 @@ export function AppRouter() {
 
             <Route element={<ProtectedRoute roles={['director', 'accountant', 'secretary']} />}>
               <Route path="messages" element={<MessagesPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute roles={['director', 'accountant']} />}>
+              <Route path="enseignants" element={<TeacherManagementPage />} />
             </Route>
 
             <Route element={<ProtectedRoute roles={PERMISSIONS.readFollowup} />}>
