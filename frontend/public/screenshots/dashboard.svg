@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+<defs>
+  <style>
+    .bg{fill:#F4FBF8}.card{fill:#fff;stroke:#D7E7E1}.muted{fill:#6B7280;font:14px Arial}.label{fill:#374151;font:13px Arial}.value{fill:#124E42;font:28px Arial;font-weight:700}.title{fill:#124E42;font:22px Arial;font-weight:700}.small{fill:#6B7280;font:12px Arial}.green{fill:#0B7A5A}.red{fill:#DC2626}.pill{fill:#E8F7F1;stroke:#BFE3D5}
+  </style>
+</defs>
+<rect class="bg" width="1200" height="760" rx="18"/>
+<rect fill="#0B4F42" x="0" y="0" width="220" height="760" rx="18"/>
+<rect fill="#0B4F42" x="180" y="0" width="40" height="760"/>
+<text x="28" y="52" fill="#ECFDF7" font="bold 24px Arial">Sukufe</text>
+<text x="28" y="74" fill="#A7D7C9" font="12px Arial">Gestion scolaire</text>
+<g fill="#D6F0E7" font="14px Arial">
+<text x="28" y="130">Tableau de bord</text><text x="28" y="168">Élèves</text><text x="28" y="206">Paiements</text><text x="28" y="244">Caisse</text><text x="28" y="282">Notes &amp; bulletins</text><text x="28" y="320">Présences</text><text x="28" y="358">Messages</text><text x="28" y="396">Enseignants &amp; RH</text>
+</g>
+<rect fill="#F8FFFC" x="28" y="108" width="164" height="34" rx="8" opacity="0.15"/>
+<text class="title" x="260" y="58">Tableau de bord</text>
+<text class="muted" x="260" y="82">Période du mois · du 01/12/2026 au 31/12/2026</text>
+<g>
+  <rect class="card" x="260" y="110" width="210" height="96" rx="14"/>
+  <text class="label" x="282" y="142">Élèves</text><text class="value" x="282" y="178">24</text><text class="small" x="282" y="196">Année scolaire en cours</text>
+  <rect class="card" x="486" y="110" width="210" height="96" rx="14"/>
+  <text class="label" x="508" y="142">Enseignants</text><text class="value" x="508" y="178">1</text><text class="small" x="508" y="196">Comptes actifs</text>
+  <rect class="card" x="712" y="110" width="210" height="96" rx="14"/>
+  <text class="label" x="734" y="142">Parents</text><text class="value" x="734" y="178">1</text><text class="small" x="734" y="196">Comptes liés</text>
+  <rect class="card" x="938" y="110" width="222" height="96" rx="14"/>
+  <text class="label" x="960" y="142">Classes</text><text class="value" x="960" y="178">6</text><text class="small" x="960" y="196">Année scolaire en cours</text>
+</g>
+<g>
+  <rect class="card" x="260" y="224" width="210" height="96" rx="14"/>
+  <text class="label" x="282" y="256">Attendu</text><text class="value" x="282" y="292" font-size="24">2 400 000 F</text>
+  <rect class="card" x="486" y="224" width="210" height="96" rx="14"/>
+  <text class="label" x="508" y="256">Encaissé</text><text class="value" x="508" y="292" font-size="24" fill="#0B7A5A">630 000 F</text>
+  <rect class="card" x="712" y="224" width="210" height="96" rx="14"/>
+  <text class="label" x="734" y="256">Impayé</text><text class="value" x="734" y="292" font-size="24" fill="#DC2626">1 770 000 F</text>
+  <rect class="card" x="938" y="224" width="222" height="96" rx="14"/>
+  <text class="label" x="960" y="256">Taux de recouvrement</text><text class="value" x="960" y="292" font-size="24">26,25 %</text>
+</g>
+<rect class="card" x="260" y="345" width="520" height="370" rx="14"/>
+<text x="282" y="378" fill="#124E42" font="bold 16px Arial">Plus gros impayés</text>
+<text class="small" x="282" y="408">Matricule</text><text class="small" x="420" y="408">Élève</text><text class="small" x="670" y="408">Montant impayé</text>
+<line x1="282" y1="420" x2="750" y2="420" stroke="#E5EFEB"/>
+<g font="14px Arial" fill="#374151">
+<text x="282" y="452">2026-0011</text><text x="420" y="452">AGBE Kossi</text><text x="670" y="452" fill="#DC2626" font-weight="700">100 000 F</text>
+<text x="282" y="486">2026-0013</text><text x="420" y="486">DOVI Kokou</text><text x="670" y="486" fill="#DC2626" font-weight="700">100 000 F</text>
+<text x="282" y="520">2026-0015</text><text x="420" y="520">SEWU Yawo</text><text x="670" y="520" fill="#DC2626" font-weight="700">100 000 F</text>
+<text x="282" y="554">2026-0016</text><text x="420" y="554">NAYO Dela</text><text x="670" y="554" fill="#DC2626" font-weight="700">100 000 F</text>
+<text x="282" y="588">2026-0017</text><text x="420" y="588">KPODO Sena</text><text x="670" y="588" fill="#DC2626" font-weight="700">100 000 F</text>
+</g>
+<rect class="card" x="800" y="345" width="360" height="370" rx="14"/>
+<text x="822" y="378" fill="#124E42" font="bold 16px Arial">Taux par niveau</text>
+<g font="13px Arial" fill="#374151">
+<text x="822" y="418">CP</text><text x="1040" y="418">32 %</text>
+<rect x="822" y="428" width="300" height="8" rx="4" fill="#EAF3EF"/><rect x="822" y="428" width="96" height="8" rx="4" fill="#0B7A5A"/>
+<text x="822" y="466">CE1</text><text x="1040" y="466">25 %</text>
+<rect x="822" y="476" width="300" height="8" rx="4" fill="#EAF3EF"/><rect x="822" y="476" width="75" height="8" rx="4" fill="#0B7A5A"/>
+<text x="822" y="514">CM2</text><text x="1040" y="514">45 %</text>
+<rect x="822" y="524" width="300" height="8" rx="4" fill="#EAF3EF"/><rect x="822" y="524" width="135" height="8" rx="4" fill="#0B7A5A"/>
+<text x="822" y="562">6ème</text><text x="1040" y="562">18 %</text>
+<rect x="822" y="572" width="300" height="8" rx="4" fill="#EAF3EF"/><rect x="822" y="572" width="54" height="8" rx="4" fill="#0B7A5A"/>
+</g>
+</svg>

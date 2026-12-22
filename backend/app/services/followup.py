@@ -965,6 +965,50 @@ def _largest_overdue(db: Session, school_id: uuid.UUID, limit: int = 5) -> list[
     return resultats
 
 
+def _count(db: Session, stmt) -> int:
+    return int(db.scalar(stmt) or 0)
+
+
+def _school_counts(db: Session, school_id: uuid.UUID, year_id: uuid.UUID | None) -> dict[str, int]:
+    from app.core.roles import Role
+    from app.models.user import User
+
+    if year_id:
+        students = _count(
+            db,
+            select(func.count(func.distinct(Enrollment.student_id))).where(
+                Enrollment.school_id == school_id,
+                Enrollment.academic_year_id == year_id,
+            ),
+        )
+        classrooms = _count(
+            db,
+            select(func.count(Classroom.id)).where(
+                Classroom.school_id == school_id,
+                Classroom.academic_year_id == year_id,
+            ),
+        )
+    else:
+        students = _count(db, select(func.count(Student.id)).where(Student.school_id == school_id))
+        classrooms = _count(
+            db, select(func.count(Classroom.id)).where(Classroom.school_id == school_id)
+        )
+    teachers = _count(
+        db,
+        select(func.count(User.id)).where(User.school_id == school_id, User.role == Role.TEACHER),
+    )
+    parents = _count(
+        db,
+        select(func.count(User.id)).where(User.school_id == school_id, User.role == Role.PARENT),
+    )
+    return {
+        "students_count": students,
+        "teachers_count": teachers,
+        "parents_count": parents,
+        "classrooms_count": classrooms,
+    }
+
+
 def dashboard_summary(
     db: Session, school_id: uuid.UUID, period: DashboardPeriod
 ) -> DashboardSummaryOut:
@@ -972,6 +1016,7 @@ def dashboard_summary(
     annee = current_academic_year(db, school_id)
     debut, fin = period_bounds(period)
     if annee is None:
+        counts = _school_counts(db, school_id, None)
         return DashboardSummaryOut(
             period=period,
             period_start=debut,
@@ -985,6 +1030,7 @@ def dashboard_summary(
             collected_month=_collected_between(
                 db, school_id, *period_bounds(DashboardPeriod.MONTH)
             ),
+            **counts,
             largest_overdue=[],
             by_classroom=[],
             by_level=[],
@@ -993,6 +1039,7 @@ def dashboard_summary(
     niveaux = _rate_rows(db, school_id, annee.id, "level")
     attendu = sum(ligne.expected_amount for ligne in classes)
     encaisse = sum(ligne.collected_amount for ligne in classes)
+    counts = _school_counts(db, school_id, annee.id)
     return DashboardSummaryOut(
         period=period,
         period_start=debut,
@@ -1004,6 +1051,7 @@ def dashboard_summary(
         collected_today=_collected_between(db, school_id, *period_bounds(DashboardPeriod.DAY)),
         collected_week=_collected_between(db, school_id, *period_bounds(DashboardPeriod.WEEK)),
         collected_month=_collected_between(db, school_id, *period_bounds(DashboardPeriod.MONTH)),
+        **counts,
         largest_overdue=_largest_overdue(db, school_id),
         by_classroom=classes,
         by_level=niveaux,

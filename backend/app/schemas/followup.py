@@ -294,6 +294,10 @@ class DashboardSummaryOut(BaseModel):
     collected_today: int
     collected_week: int
     collected_month: int
+    students_count: int = 0
+    teachers_count: int = 0
+    parents_count: int = 0
+    classrooms_count: int = 0
     largest_overdue: list[RankedOverdueOut]
     by_classroom: list[RateRowOut]
     by_level: list[RateRowOut]

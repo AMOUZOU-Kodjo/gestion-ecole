@@ -73,12 +73,24 @@ export function ParentPortalPage() {
         )}
       </Card>
 
-      <Card title="Notes">
+      <Card title="Notes et bulletins">
         {grades.length === 0 ? <p className="text-sm text-text-muted">Aucune note.</p> : (
           <ul className="space-y-1 text-sm">
-            {grades.map((g) => <li key={g.id}>{g.value}/20 {g.appreciation ? `— ${g.appreciation}` : ''}</li>)}
+            {grades.map((g) => <li key={g.id}>{g.subject_name ? `${g.subject_name} : ` : ''}{g.value}/20 {g.appreciation ? `— ${g.appreciation}` : ''}</li>)}
           </ul>
         )}
+        {(data?.report_cards || []).length > 0 ? (
+          <div className="mt-4 border-t border-border pt-3">
+            <p className="mb-2 text-sm font-medium text-text">Bulletins</p>
+            <div className="flex flex-wrap gap-2">
+              {data.report_cards.map((b) => (
+                <Button key={`${b.student_id}-${b.term_id}`} variant="secondary" size="sm" onClick={() => telecharger(`/portal/students/${b.student_id}/report-card.pdf?term_id=${b.term_id}`, {}, `bulletin-${b.term_label}.pdf`)}>
+                  Télécharger {b.term_label}
+                </Button>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </Card>
 
       <Card title="Présences">

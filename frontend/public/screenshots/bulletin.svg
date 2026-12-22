@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="700" viewBox="0 0 900 700">
+<defs><style>
+.bg{fill:#F4FBF8}.paper{fill:#fff;stroke:#D7E7E1}.t{fill:#124E42;font:bold 22px Arial}.m{fill:#6B7280;font:13px Arial}.h{fill:#374151;font:12px Arial;font-weight:700}.c{fill:#374151;font:13px Arial}
+</style></defs>
+<rect class="bg" width="900" height="700" rx="18"/>
+<rect class="paper" x="70" y="40" width="760" height="620" rx="10"/>
+<text class="t" x="110" y="95">BULLETIN SCOLAIRE</text>
+<text class="m" x="110" y="125">Élève : MENSAH Koffi (2026-0001) · Classe : CP A · Période : Trimestre 1</text>
+<text class="m" x="110" y="148">Moyenne : 13,21 / 20 · Rang : 3 / 24 · Appréciation : Assez bien</text>
+<line x1="110" y1="170" x2="790" y2="170" stroke="#D7E7E1"/>
+<text class="h" x="110" y="198">Matière</text><text class="h" x="420" y="198">Coef</text><text class="h" x="500" y="198">Note /20</text><text class="h" x="610" y="198">Appréciation</text>
+<g class="c">
+<text x="110" y="235">Français</text><text x="430" y="235">4</text><text x="510" y="235">14,50</text><text x="610" y="235">Bon ensemble.</text>
+<text x="110" y="270">Mathématiques</text><text x="430" y="270">4</text><text x="510" y="270">12,00</text><text x="610" y="270">Bon ensemble.</text>
+<text x="110" y="305">Sciences</text><text x="430" y="305">2</text><text x="510" y="305">13,50</text><text x="610" y="305">Bon ensemble.</text>
+<text x="110" y="340">Histoire-Géo</text><text x="430" y="340">2</text><text x="510" y="340">11,00</text><text x="610" y="340">Peut mieux faire.</text>
+<text x="110" y="375">Anglais</text><text x="430" y="375">2</text><text x="510" y="375">15,00</text><text x="610" y="375">Bon ensemble.</text>
+</g>
+<line x1="110" y1="410" x2="790" y2="410" stroke="#D7E7E1"/>
+<text class="m" x="110" y="445">Calculé côté serveur · Export PDF disponible pour l'école et le parent/l'élève autorisé.</text>
+<rect x="110" y="500" width="220" height="44" rx="10" fill="#0B7A5A"/>
+<text x="145" y="528" fill="#fff" font="bold 14px Arial">Télécharger le bulletin PDF</text>
+</svg>

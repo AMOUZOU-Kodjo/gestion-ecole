@@ -16,9 +16,9 @@ from app.core.errors import ApiError
 from app.core.receipts import verify_url
 from app.core.roles import Role
 from app.core.structure import StudentFeeStatus
-from app.models.academic import Classroom
+from app.models.academic import Classroom, Term
 from app.models.fees import StudentFee
-from app.models.grades import Attendance, Grade
+from app.models.grades import Attendance, Grade, Subject
 from app.models.guardian import Guardian, StudentGuardian
 from app.models.messages import Message
 from app.models.payments import Payment, PaymentAllocation, Receipt
@@ -132,6 +132,34 @@ def portal_me(db: DbSession, user: PortalUser, school_id: SchoolId) -> dict:
         if student_ids
         else []
     )
+    term_ids = list({g.term_id for g in grades})
+    terms = {
+        t.id: t
+        for t in (
+            db.scalars(select(Term).where(Term.school_id == school_id, Term.id.in_(term_ids))).all()
+            if term_ids
+            else []
+        )
+    }
+    subjects = {
+        s.id: s.name
+        for s in (db.scalars(select(Subject).where(Subject.school_id == school_id)).all())
+    }
+    report_cards = []
+    seen = set()
+    for g in grades:
+        key = (g.student_id, g.term_id)
+        if key in seen:
+            continue
+        seen.add(key)
+        term = terms.get(g.term_id)
+        report_cards.append(
+            {
+                "student_id": str(g.student_id),
+                "term_id": str(g.term_id),
+                "term_label": term.name if term else "Période",
+            }
+        )
     attendances = (
         list(
             db.scalars(
@@ -200,12 +228,13 @@ def portal_me(db: DbSession, user: PortalUser, school_id: SchoolId) -> dict:
                 "id": str(g.id),
                 "student_id": str(g.student_id),
                 "term_id": str(g.term_id),
-                "subject_id": str(g.subject_id),
+                "subject_name": subjects.get(g.subject_id),
                 "value": str(g.value),
                 "appreciation": g.appreciation,
             }
             for g in grades
         ],
+        "report_cards": report_cards,
         "attendances": [
             {
                 "id": str(a.id),

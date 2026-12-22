@@ -59,6 +59,13 @@ export function DashboardPage() {
       {data ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard label="Élèves" value={data.students_count ?? 0} hint="Année scolaire en cours" icon={DashboardIcon} />
+            <StatCard label="Enseignants" value={data.teachers_count ?? 0} hint="Comptes actifs" icon={DashboardIcon} />
+            <StatCard label="Parents" value={data.parents_count ?? 0} hint="Comptes liés" icon={DashboardIcon} />
+            <StatCard label="Classes" value={data.classrooms_count ?? 0} hint="Année scolaire en cours" icon={ReportsIcon} />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Attendu" value={formatFcfa(data.expected_amount)} hint={`Période ${LIBELLES_PERIODE[period]}`} icon={ReportsIcon} />
             <StatCard label="Encaissé" value={formatFcfa(data.collected_amount)} hint={`Période ${LIBELLES_PERIODE[period]}`} icon={MoneyIcon} />
             <StatCard label="Impayé" value={formatFcfa(data.outstanding_amount)} hint={`Période ${LIBELLES_PERIODE[period]}`} icon={OverdueIcon} />
