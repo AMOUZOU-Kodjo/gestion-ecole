@@ -178,6 +178,7 @@ export function CashPage() {
         <div className="flex gap-2">
           <Button variant="secondary" icon={ReportsIcon} onClick={() => exporter('csv')}>Export CSV</Button>
           <Button variant="secondary" icon={ReportsIcon} onClick={() => exporter('xlsx')}>Export Excel</Button>
+          <Button variant="secondary" icon={ReportsIcon} onClick={() => exporter('pdf')}>Export PDF</Button>
         </div>
       } />
 

@@ -24,6 +24,8 @@ export const NAVIGATION = [
   { label: 'Impayés et relances', to: '/impayes', icon: OverdueIcon, roles: ['director', 'accountant', 'secretary'] },
   { label: 'Reçus', to: '/recus', icon: ReceiptsIcon, roles: ['director', 'accountant'] },
   { label: 'Caisse', to: '/caisse', icon: CashIcon, roles: ['director', 'accountant'] },
+  { label: 'Notes & présences', to: '/notes', icon: ReportsIcon, roles: ['director', 'secretary', 'teacher'] },
+  { label: 'Messages', to: '/messages', icon: ReceiptsIcon, roles: ['director', 'accountant', 'secretary'] },
   { label: 'Rapports', to: '/rapports', icon: ReportsIcon, roles: ['director', 'accountant', 'secretary'] },
   { label: 'Paramètres', to: '/parametres', icon: SettingsIcon, roles: ['director'] },
   { label: 'Écoles', to: '/ecoles', icon: SchoolIcon, roles: ['super_admin'] },

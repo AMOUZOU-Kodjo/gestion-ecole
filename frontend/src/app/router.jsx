@@ -18,6 +18,8 @@ import { ReceiptsPage } from '../features/payments/pages/ReceiptsPage.jsx'
 import { CashPage } from '../features/payments/pages/CashPage.jsx'
 import { OverduePage } from '../features/followup/pages/OverduePage.jsx'
 import { ReportsPage } from '../features/dashboard/pages/ReportsPage.jsx'
+import { GradesPage } from '../features/grades/pages/GradesPage.jsx'
+import { MessagesPage } from '../features/messages/pages/MessagesPage.jsx'
 import { SettingsPage } from '../features/settings/pages/SettingsPage.jsx'
 import { SchoolsPage } from '../features/schools/pages/SchoolsPage.jsx'
 import { DesignPage } from '../pages/DesignPage.jsx'
@@ -50,6 +52,14 @@ export function AppRouter() {
               <Route path="encaisser" element={<CollectPage />} />
               <Route path="recus" element={<ReceiptsPage />} />
               <Route path="caisse" element={<CashPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute roles={['director', 'secretary', 'teacher']} />}>
+              <Route path="notes" element={<GradesPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute roles={['director', 'accountant', 'secretary']} />}>
+              <Route path="messages" element={<MessagesPage />} />
             </Route>
 
             <Route element={<ProtectedRoute roles={PERMISSIONS.readFollowup} />}>

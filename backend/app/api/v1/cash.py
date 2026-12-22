@@ -149,7 +149,7 @@ def export_cash_entries(
     db: DbSession,
     _reader: Reader,
     school_id: SchoolId,
-    format: str = Query("csv", pattern="^(csv|xlsx)$"),
+    format: str = Query("csv", pattern="^(csv|xlsx|pdf)$"),
 ) -> Response:
     rows = list(
         db.scalars(
@@ -185,7 +185,7 @@ def export_cash_entries(
         )
     from app.core.followup import ExportFormat
 
-    fmt = ExportFormat.CSV if format == "csv" else ExportFormat.XLSX
+    fmt = {"csv": ExportFormat.CSV, "xlsx": ExportFormat.XLSX, "pdf": ExportFormat.PDF}[format]
     content, media_type, filename = render_export(
         headers=headers,
         rows=data,
